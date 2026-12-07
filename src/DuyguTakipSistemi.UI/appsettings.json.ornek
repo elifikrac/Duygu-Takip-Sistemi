@@ -1,0 +1,17 @@
+{
+  "ConnectionStrings": {
+    "Varsayilan": "Data Source=duygu_takip.db"
+  },
+  "Gemini": {
+    "ApiAnahtari": "BURAYA_KENDI_UCRETSIZ_GEMINI_API_ANAHTARINIZI_YAZIN",
+    "Model": "gemini-flash-latest",
+    "TemelUrl": "https://generativelanguage.googleapis.com/v1beta/models",
+    "MaksimumTokenCevap": 400
+  },
+  "Claude": {
+    "ApiAnahtari": "BURAYA_KENDI_CLAUDE_API_ANAHTARINIZI_YAZIN",
+    "Model": "claude-haiku-4-5",
+    "TemelUrl": "https://api.anthropic.com/v1/messages",
+    "MaksimumTokenCevap": 400
+  }
+}

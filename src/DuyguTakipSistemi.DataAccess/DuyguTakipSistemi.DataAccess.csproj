@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DuyguTakipSistemi.Core\DuyguTakipSistemi.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    Bu paketler yalnızca Visual Studio'da, internet bağlantısıyla ilk "restore" işleminde
+    inecek (bu proje burada, sınırlı bir sandbox ortamında, NuGet.org erişimi olmadan
+    yazıldı — bu yüzden bu katman burada derlenip test edilemedi, ama Visual Studio'da
+    sorunsuz çalışması beklenir; KURULUM-REHBERI.md'de bu konuda bir not var).
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.10">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ÖNEMLİ (bu dosyayı Visual Studio'da açtıktan sonra yapılacaklar için KURULUM-REHBERI.md'ye bakın):
+    DevExpress deneme sürümünü kurduktan sonra, Visual Studio bu projeye sağ tıklayıp
+    "Manage NuGet Packages" ile veya DevExpress'in kendi "Project Converter" aracıyla
+    DevExpress paket referanslarını buraya ekleyecek. O ana kadar bu proje, sade
+    System.Windows.Forms kontrolleriyle (DataGridView, Button, TextBox vb.) çalışır
+    durumda kalır ki iskelet / mantık katmanları önce tek başına doğrulanabilsin.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon />
+    <AssemblyName>DuyguTakipSistemi</AssemblyName>
+    <RootNamespace>DuyguTakipSistemi.UI</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DuyguTakipSistemi.Core\DuyguTakipSistemi.Core.csproj" />
+    <ProjectReference Include="..\DuyguTakipSistemi.Business\DuyguTakipSistemi.Business.csproj" />
+    <ProjectReference Include="..\DuyguTakipSistemi.DataAccess\DuyguTakipSistemi.DataAccess.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,26 @@
+# Derleme çıktıları
+[Bb]in/
+[Oo]bj/
+*.user
+.vs/
+
+# Gizli bilgiler — API anahtarı burada! ASLA commit'lenmemeli.
+src/DuyguTakipSistemi.UI/appsettings.json
+
+# Çalışma zamanında oluşan veritabanı dosyası (her geliştiricide/makinede yeniden oluşur)
+*.db
+*.db-shm
+*.db-wal
+
+# Visual Studio / Rider kullanıcıya özel dosyalar
+*.suo
+*.userosscache
+*.sln.docstates
+
+# NuGet
+*.nupkg
+packages/
+
+# macOS / işletim sistemi dosyaları
+.DS_Store
+Thumbs.db

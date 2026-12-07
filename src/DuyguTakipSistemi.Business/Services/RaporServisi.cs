@@ -1,0 +1,71 @@
+using DuyguTakipSistemi.Core.Entities;
+using DuyguTakipSistemi.Core.Exceptions;
+using DuyguTakipSistemi.Core.Interfaces;
+
+namespace DuyguTakipSistemi.Business.Services;
+
+/// <summary>
+/// Bir danışanın belirli bir tarih aralığındaki kayıtlarını toplayıp yapay zeka ile
+/// özetleterek HaftalikRapor üretir.
+/// </summary>
+public class RaporServisi
+{
+    private readonly IRepository<GunlukKaydi> _kayitRepo;
+    private readonly IRepository<HaftalikRapor> _raporRepo;
+    private readonly IDuyguAnalizServisi _duyguAnalizServisi;
+    private readonly DanisanService _danisanService;
+
+    public RaporServisi(
+        IRepository<GunlukKaydi> kayitRepo,
+        IRepository<HaftalikRapor> raporRepo,
+        IDuyguAnalizServisi duyguAnalizServisi,
+        DanisanService danisanService)
+    {
+        _kayitRepo = kayitRepo;
+        _raporRepo = raporRepo;
+        _duyguAnalizServisi = duyguAnalizServisi;
+        _danisanService = danisanService;
+    }
+
+    public async Task<HaftalikRapor> HaftalikRaporOlustur(int danisanId, DateTime baslangic, DateTime bitis)
+    {
+        var danisan = _danisanService.DanisanGetir(danisanId);
+
+        var kayitlar = _kayitRepo
+            .Bul(k => k.DanisanId == danisanId && k.Tarih >= baslangic && k.Tarih <= bitis)
+            .OrderBy(k => k.Tarih)
+            .ToList();
+
+        if (kayitlar.Count == 0)
+        {
+            throw new GecersizGunlukKaydiException(
+                "Seçilen tarih aralığında bu danışana ait hiç kayıt bulunamadı.");
+        }
+
+        var analizEdilenler = kayitlar.Where(k => k.AiDuyguSonucu.HasValue).ToList();
+        var ortalamaPuan = analizEdilenler.Count > 0
+            ? analizEdilenler.Average(k => (double)k.AiDuyguSonucu!.Value)
+            : 0;
+
+        var ozet = await _duyguAnalizServisi.HaftalikOzetOlustur(danisan.AdSoyad, kayitlar);
+
+        var rapor = new HaftalikRapor
+        {
+            DanisanId = danisanId,
+            BaslangicTarihi = baslangic,
+            BitisTarihi = bitis,
+            OzetMetni = ozet,
+            OrtalamaDuyguPuani = Math.Round(ortalamaPuan, 2)
+        };
+
+        _raporRepo.Ekle(rapor);
+        _raporRepo.KaydetDegisiklikleri();
+        return rapor;
+    }
+
+    public IEnumerable<HaftalikRapor> DanisaninRaporlari(int danisanId)
+    {
+        return _raporRepo.Bul(r => r.DanisanId == danisanId)
+            .OrderByDescending(r => r.OlusturulmaZamani);
+    }
+}
