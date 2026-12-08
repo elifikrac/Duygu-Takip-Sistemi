@@ -1,3 +1,5 @@
+using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
 using DuyguTakipSistemi.DataAccess;
@@ -10,10 +12,8 @@ namespace DuyguTakipSistemi.UI.Forms;
 /// veritabanındaki kullanıcılardan biri seçilip "giriş" yapılır. Asıl amaç, Psikolog/Stajyer
 /// ayrımının ve yetki (silme) farkının uygulamada nasıl göründüğünü göstermektir.
 ///
-/// NOT (DevExpress): Buradaki ComboBox ve Button, Visual Studio'da DevExpress
-/// "Toolbox"'ından sürükleyeceğiniz LookUpEdit / SimpleButton ile değiştirilebilir.
-/// KURULUM-REHBERI.md'de hangi kontrolün hangi DevExpress karşılığına taşınacağına
-/// dair bir eşleştirme tablosu var.
+/// DevExpress: Kullanıcı seçimi DevExpress LookUpEdit, giriş butonu DevExpress
+/// SimpleButton ile yapılıyor (Gün 2 — DevExpress entegrasyonu).
 /// </summary>
 public class GirisForm : Form
 {
@@ -22,9 +22,11 @@ public class GirisForm : Form
     private readonly GunlukKaydiService _gunlukKaydiService;
     private readonly RaporServisi _raporServisi;
 
-    private readonly ComboBox _kullaniciComboBox = new();
-    private readonly Button _girisButonu = new();
+    private readonly LookUpEdit _kullaniciLookUp = new();
+    private readonly SimpleButton _girisButonu = new();
     private readonly Label _baslikEtiketi = new();
+
+    private List<Kullanici> _kullanicilar = new();
 
     public GirisForm(
         DuyguTakipDbContext baglam,
@@ -54,10 +56,12 @@ public class GirisForm : Form
         _baslikEtiketi.Location = new Point(20, 20);
         _baslikEtiketi.AutoSize = true;
 
-        _kullaniciComboBox.Location = new Point(20, 50);
-        _kullaniciComboBox.Width = 360;
-        _kullaniciComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        _kullaniciComboBox.DisplayMember = nameof(Kullanici.AdSoyad);
+        _kullaniciLookUp.Location = new Point(20, 50);
+        _kullaniciLookUp.Width = 360;
+        _kullaniciLookUp.Properties.DisplayMember = nameof(Kullanici.AdSoyad);
+        _kullaniciLookUp.Properties.ValueMember = nameof(Kullanici.Id);
+        _kullaniciLookUp.Properties.Columns.Add(new LookUpColumnInfo(nameof(Kullanici.AdSoyad), "Ad Soyad"));
+        _kullaniciLookUp.Properties.NullText = "";
 
         _girisButonu.Text = "Giriş Yap";
         _girisButonu.Location = new Point(20, 90);
@@ -65,23 +69,27 @@ public class GirisForm : Form
         _girisButonu.Click += GirisButonu_Click;
 
         Controls.Add(_baslikEtiketi);
-        Controls.Add(_kullaniciComboBox);
+        Controls.Add(_kullaniciLookUp);
         Controls.Add(_girisButonu);
     }
 
     private void KullanicilariYukle()
     {
-        var kullanicilar = _baglam.Kullanicilar.ToList();
-        _kullaniciComboBox.DataSource = kullanicilar;
-        if (kullanicilar.Count > 0)
+        _kullanicilar = _baglam.Kullanicilar.ToList();
+        _kullaniciLookUp.Properties.DataSource = _kullanicilar;
+        if (_kullanicilar.Count > 0)
         {
-            _kullaniciComboBox.SelectedIndex = 0;
+            _kullaniciLookUp.EditValue = _kullanicilar[0].Id;
         }
     }
 
     private void GirisButonu_Click(object? sender, EventArgs e)
     {
-        if (_kullaniciComboBox.SelectedItem is not Kullanici secilen)
+        var secilen = _kullaniciLookUp.EditValue is int secilenId
+            ? _kullanicilar.FirstOrDefault(k => k.Id == secilenId)
+            : null;
+
+        if (secilen is null)
         {
             MessageBox.Show("Lütfen bir kullanıcı seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
@@ -89,7 +97,15 @@ public class GirisForm : Form
 
         var anaForm = new AnaForm(secilen, _danisanService, _gunlukKaydiService, _raporServisi);
         Hide();
-        anaForm.FormClosed += (_, _) => Close();
+        // NOT: Ana ekrandan "Çıkış" ile dönüldüğünde uygulamayı tamamen kapatmak yerine
+        // (eski davranış: Close() -> GirisForm de kapanır -> uygulama sonlanır),
+        // kullanıcıyı tekrar giriş ekranına yönlendiriyoruz. Uygulamadan tamamen çıkmak
+        // için kullanıcı giriş ekranının sağ üstündeki (X) kapatma düğmesini kullanabilir.
+        anaForm.FormClosed += (_, _) =>
+        {
+            KullanicilariYukle();
+            Show();
+        };
         anaForm.Show();
     }
 }

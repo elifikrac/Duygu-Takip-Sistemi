@@ -1,3 +1,4 @@
+using DevExpress.XtraEditors;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
 
@@ -6,6 +7,8 @@ namespace DuyguTakipSistemi.UI.Forms;
 /// <summary>
 /// Giriş yapıldıktan sonraki ana ekran. Kullanıcının rolüne göre (çok biçimlilik —
 /// Kullanici.RolAdi / DanisanSilebilirMi) bilgi gösterir ve danışan listesine geçiş sağlar.
+///
+/// DevExpress: Butonlar DevExpress SimpleButton ile yapılıyor (Gün 2 — DevExpress entegrasyonu).
 /// </summary>
 public class AnaForm : Form
 {
@@ -15,8 +18,8 @@ public class AnaForm : Form
     private readonly RaporServisi _raporServisi;
 
     private readonly Label _hosgeldinEtiketi = new();
-    private readonly Button _danisanlarimButonu = new();
-    private readonly Button _cikisButonu = new();
+    private readonly SimpleButton _danisanlarimButonu = new();
+    private readonly SimpleButton _cikisButonu = new();
 
     public AnaForm(
         Kullanici girisYapan,

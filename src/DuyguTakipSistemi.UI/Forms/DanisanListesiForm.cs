@@ -24,6 +24,7 @@ public class DanisanListesiForm : Form
     private readonly Button _ekleButonu = new();
     private readonly Button _silButonu = new();
     private readonly Button _detayButonu = new();
+    private readonly Button _geriButonu = new();
 
     private List<Danisan> _mevcutListe = new();
 
@@ -84,10 +85,16 @@ public class DanisanListesiForm : Form
             toolTip.SetToolTip(_silButonu, $"{_girisYapan.RolAdi} rolündeki kullanıcılar danışan silemez.");
         }
 
+        _geriButonu.Text = "Geri";
+        _geriButonu.Location = new Point(560, 360);
+        _geriButonu.Width = 100;
+        _geriButonu.Click += (_, _) => Close();
+
         Controls.Add(_grid);
         Controls.Add(_ekleButonu);
         Controls.Add(_detayButonu);
         Controls.Add(_silButonu);
+        Controls.Add(_geriButonu);
     }
 
     private void ListeyiYenile()

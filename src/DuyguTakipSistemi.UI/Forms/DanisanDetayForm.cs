@@ -24,6 +24,7 @@ public class DanisanDetayForm : Form
     private readonly DataGridView _raporGrid = new();
     private readonly Button _yeniKayitButonu = new();
     private readonly Button _raporOlusturButonu = new();
+    private readonly Button _geriButonu = new();
     private readonly Label _durumEtiketi = new();
 
     public DanisanDetayForm(Danisan danisan, GunlukKaydiService gunlukKaydiService, RaporServisi raporServisi)
@@ -52,7 +53,7 @@ public class DanisanDetayForm : Form
         _baslikEtiketi.AutoSize = true;
         _baslikEtiketi.Font = new Font(_baslikEtiketi.Font.FontFamily, 10, FontStyle.Bold);
 
-        var gunlukBaslik = new Label { Text = "Günlük Kayıtları:", Location = new Point(20, 45), AutoSize = true };
+        var gunlukBaslik = new Label { Text = "Günlük Kayıtları:  (tam metni görmek için bir satıra çift tıklayın)", Location = new Point(20, 45), AutoSize = true };
 
         _kayitGrid.Location = new Point(20, 70);
         _kayitGrid.Width = 760;
@@ -60,13 +61,14 @@ public class DanisanDetayForm : Form
         _kayitGrid.ReadOnly = true;
         _kayitGrid.AllowUserToAddRows = false;
         _kayitGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        _kayitGrid.CellDoubleClick += KayitGrid_CellDoubleClick;
 
         _yeniKayitButonu.Text = "Yeni Günlük Kaydı Ekle";
         _yeniKayitButonu.Location = new Point(20, 300);
         _yeniKayitButonu.Width = 200;
         _yeniKayitButonu.Click += YeniKayitButonu_Click;
 
-        var raporBaslik = new Label { Text = "Haftalık Raporlar:", Location = new Point(20, 345), AutoSize = true };
+        var raporBaslik = new Label { Text = "Haftalık Raporlar:  (tam özeti görmek için bir satıra çift tıklayın)", Location = new Point(20, 345), AutoSize = true };
 
         _raporGrid.Location = new Point(20, 370);
         _raporGrid.Width = 760;
@@ -74,6 +76,7 @@ public class DanisanDetayForm : Form
         _raporGrid.ReadOnly = true;
         _raporGrid.AllowUserToAddRows = false;
         _raporGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        _raporGrid.CellDoubleClick += RaporGrid_CellDoubleClick;
 
         _raporOlusturButonu.Text = "Son 7 Gün İçin Haftalık Rapor Oluştur (AI)";
         _raporOlusturButonu.Location = new Point(20, 530);
@@ -84,6 +87,11 @@ public class DanisanDetayForm : Form
         _durumEtiketi.AutoSize = true;
         _durumEtiketi.ForeColor = Color.DarkBlue;
 
+        _geriButonu.Text = "Geri";
+        _geriButonu.Location = new Point(700, 15);
+        _geriButonu.Width = 90;
+        _geriButonu.Click += (_, _) => Close();
+
         Controls.Add(_baslikEtiketi);
         Controls.Add(gunlukBaslik);
         Controls.Add(_kayitGrid);
@@ -92,12 +100,16 @@ public class DanisanDetayForm : Form
         Controls.Add(_raporGrid);
         Controls.Add(_raporOlusturButonu);
         Controls.Add(_durumEtiketi);
+        Controls.Add(_geriButonu);
     }
 
     private void KayitlariYenile()
     {
+        // NOT: Metin/AiYorum burada KISALTILMIYOR — tam hali kayıt satırında tutulur.
+        // Grid dar olduğu için ekranda kırpılmış görünebilir; tam metni okumak için
+        // kullanıcı satıra çift tıklar (bkz. KayitGrid_CellDoubleClick).
         var kayitlar = _gunlukKaydiService.DanisaninKayitlari(_danisan.Id)
-            .Select(k => new KayitSatiri(k.Id, k.Tarih, Kisalt(k.Metin), k.AiDuyguSonucu?.ToString(), k.AiGuvenSkoru, k.AiYorumu))
+            .Select(k => new KayitSatiri(k.Id, k.Tarih, k.Metin, k.AiDuyguSonucu?.ToString(), k.AiGuvenSkoru, k.AiYorumu ?? ""))
             .ToList();
         _kayitGrid.DataSource = kayitlar;
     }
@@ -105,12 +117,73 @@ public class DanisanDetayForm : Form
     private void RaporlariYenile()
     {
         var raporlar = _raporServisi.DanisaninRaporlari(_danisan.Id)
-            .Select(r => new RaporSatiri(r.BaslangicTarihi, r.BitisTarihi, r.OrtalamaDuyguPuani, Kisalt(r.OzetMetni)))
+            .Select(r => new RaporSatiri(r.BaslangicTarihi, r.BitisTarihi, r.OrtalamaDuyguPuani, r.OzetMetni))
             .ToList();
         _raporGrid.DataSource = raporlar;
     }
 
-    private static string Kisalt(string metin) => metin.Length > 80 ? metin[..80] + "…" : metin;
+    /// <summary>
+    /// Bir günlük kaydı satırına çift tıklandığında, hücredeki kırpılmış metin yerine
+    /// hem danışanın yazdığı tam metni hem de AI yorumunun tamamını ayrı bir pencerede gösterir.
+    /// </summary>
+    private void KayitGrid_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0 || _kayitGrid.Rows[e.RowIndex].DataBoundItem is not KayitSatiri satir)
+        {
+            return;
+        }
+
+        var icerik =
+            $"Tarih: {satir.Tarih:dd.MM.yyyy HH:mm}\r\n\r\n" +
+            $"Danışanın yazdığı metin:\r\n{satir.Metin}\r\n\r\n" +
+            $"AI duygu etiketi: {satir.AiEtiket ?? "-"}  (güven: {satir.AiGuven?.ToString("0.00") ?? "-"})\r\n\r\n" +
+            $"AI yorumu:\r\n{(string.IsNullOrWhiteSpace(satir.AiYorum) ? "(yok)" : satir.AiYorum)}";
+
+        TamMetniGoster("Günlük Kaydı Detayı", icerik);
+    }
+
+    /// <summary>Bir haftalık rapor satırına çift tıklandığında, tam özet metnini gösterir.</summary>
+    private void RaporGrid_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0 || _raporGrid.Rows[e.RowIndex].DataBoundItem is not RaporSatiri satir)
+        {
+            return;
+        }
+
+        var icerik =
+            $"Dönem: {satir.Baslangic:dd.MM.yyyy} — {satir.Bitis:dd.MM.yyyy}\r\n" +
+            $"Ortalama duygu puanı: {satir.OrtalamaPuan}\r\n\r\n" +
+            $"Özet:\r\n{satir.Ozet}";
+
+        TamMetniGoster("Haftalık Rapor Detayı", icerik);
+    }
+
+    /// <summary>Uzun bir metni, kaydırma çubuklu salt-okunur bir pencerede gösteren küçük yardımcı.</summary>
+    private static void TamMetniGoster(string baslik, string icerik)
+    {
+        using var detayForm = new Form
+        {
+            Text = baslik,
+            Width = 520,
+            Height = 420,
+            StartPosition = FormStartPosition.CenterParent,
+            MinimizeBox = false,
+            MaximizeBox = false
+        };
+
+        var kutu = new TextBox
+        {
+            Multiline = true,
+            ReadOnly = true,
+            ScrollBars = ScrollBars.Vertical,
+            Dock = DockStyle.Fill,
+            Font = new Font("Segoe UI", 10),
+            Text = icerik
+        };
+
+        detayForm.Controls.Add(kutu);
+        detayForm.ShowDialog();
+    }
 
     private void YeniKayitButonu_Click(object? sender, EventArgs e)
     {
@@ -124,7 +197,7 @@ public class DanisanDetayForm : Form
     private async void RaporOlusturButonu_Click(object? sender, EventArgs e)
     {
         _raporOlusturButonu.Enabled = false;
-        _durumEtiketi.Text = "Rapor oluşturuluyor (Gemini API çağrısı yapılıyor)...";
+        _durumEtiketi.Text = "Rapor oluşturuluyor (yapay zeka API çağrısı yapılıyor)...";
         try
         {
             var bitis = DateTime.Today.AddDays(1);
