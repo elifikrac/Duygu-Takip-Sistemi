@@ -13,7 +13,11 @@ public class Danisan
     {
         get => _adSoyad;
         set => _adSoyad = string.IsNullOrWhiteSpace(value)
-            ? throw new ArgumentException("Ad soyad boş olamaz.", nameof(value))
+            // NOT: paramName (nameof(value)) kasıtlı olarak verilmiyor — ArgumentException'ın
+            // paramName'li kurucusu, Message'ın sonuna "(Parameter 'value')" gibi teknik bir
+            // ek ekler. Bu mesaj doğrudan ekranda kullanıcıya (psikolog/stajyer) gösterildiği
+            // için burada sade/kullanıcı dostu tutuluyor.
+            ? throw new ArgumentException("Ad Soyad boş olamaz.")
             : value.Trim();
     }
 

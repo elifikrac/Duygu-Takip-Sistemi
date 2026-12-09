@@ -1,3 +1,5 @@
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
 using DuyguTakipSistemi.Core.Exceptions;
@@ -8,9 +10,8 @@ namespace DuyguTakipSistemi.UI.Forms;
 /// Giriş yapan psikolog/stajyere bağlı danışanların listesi. Temel CRUD akışının
 /// (listele / ekle / sil / detaya git) toplandığı ekran.
 ///
-/// NOT (DevExpress): Buradaki DataGridView, Visual Studio'da DevExpress'in
-/// GridControl + GridView kontrolüyle değiştirilmelidir — föyde özellikle istenen
-/// DevExpress bileşeni budur. KURULUM-REHBERI.md'de adım adım anlatılıyor.
+/// DevExpress: Liste, DevExpress'in GridControl + GridView kontrolüyle gösteriliyor
+/// (Gün 3 — föyde özellikle istenen DevExpress bileşeni budur).
 /// </summary>
 public class DanisanListesiForm : Form
 {
@@ -20,7 +21,8 @@ public class DanisanListesiForm : Form
     private readonly GunlukKaydiService _gunlukKaydiService;
     private readonly RaporServisi _raporServisi;
 
-    private readonly DataGridView _grid = new();
+    private readonly GridControl _grid = new();
+    private readonly GridView _gridView = new();
     private readonly Button _ekleButonu = new();
     private readonly Button _silButonu = new();
     private readonly Button _detayButonu = new();
@@ -57,12 +59,14 @@ public class DanisanListesiForm : Form
         _grid.Location = new Point(20, 20);
         _grid.Width = 700;
         _grid.Height = 320;
-        _grid.ReadOnly = true;
-        _grid.AllowUserToAddRows = false;
-        _grid.AllowUserToDeleteRows = false;
-        _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        _grid.MultiSelect = false;
-        _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        _grid.MainView = _gridView;
+
+        _gridView.OptionsBehavior.Editable = false;
+        _gridView.OptionsBehavior.AllowAddRows = DevExpress.Utils.DefaultBoolean.False;
+        _gridView.OptionsBehavior.AllowDeleteRows = DevExpress.Utils.DefaultBoolean.False;
+        _gridView.OptionsSelection.MultiSelect = false;
+        _gridView.OptionsView.ShowGroupPanel = false;
+        _gridView.OptionsView.ColumnAutoWidth = true;
 
         _ekleButonu.Text = "Yeni Danışan Ekle";
         _ekleButonu.Location = new Point(20, 360);
@@ -108,7 +112,7 @@ public class DanisanListesiForm : Form
 
     private Danisan? SeciliDanisan()
     {
-        if (_grid.CurrentRow?.DataBoundItem is not DanisanSatiri satir)
+        if (_gridView.GetFocusedRow() is not DanisanSatiri satir)
         {
             return null;
         }

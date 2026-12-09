@@ -19,7 +19,9 @@ public abstract class Kullanici
     {
         get => _adSoyad;
         set => _adSoyad = string.IsNullOrWhiteSpace(value)
-            ? throw new ArgumentException("Ad soyad boş olamaz.", nameof(value))
+            // NOT: paramName (nameof(value)) kasıtlı olarak verilmiyor — bu mesaj doğrudan
+            // ekranda kullanıcıya gösterildiği için sade/kullanıcı dostu tutuluyor.
+            ? throw new ArgumentException("Ad soyad boş olamaz.")
             : value.Trim();
     }
 
