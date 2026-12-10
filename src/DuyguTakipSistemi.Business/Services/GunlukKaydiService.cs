@@ -73,4 +73,24 @@ public class GunlukKaydiService
         return _kayitRepo.Bul(k => k.DanisanId == danisanId)
             .OrderByDescending(k => k.Tarih);
     }
+
+    /// <summary>
+    /// Bir günlük kaydını siler. DanisanService.DanisanSil ile aynı yetki kuralı
+    /// uygulanır: Kullanici.DanisanSilebilirMi() çok biçimliliğiyle, stajyerler
+    /// günlük kaydı silemez.
+    /// </summary>
+    public void KayitSil(int kayitId, Kullanici islemiYapan)
+    {
+        if (!islemiYapan.DanisanSilebilirMi())
+        {
+            throw new InvalidOperationException(
+                $"{islemiYapan.RolAdi} rolündeki kullanıcılar günlük kaydı silemez.");
+        }
+
+        var kayit = _kayitRepo.GetirId(kayitId)
+            ?? throw new GecersizGunlukKaydiException($"Id'si {kayitId} olan kayıt bulunamadı.");
+
+        _kayitRepo.Sil(kayit);
+        _kayitRepo.KaydetDegisiklikleri();
+    }
 }

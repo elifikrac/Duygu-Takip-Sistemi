@@ -68,4 +68,25 @@ public class RaporServisi
         return _raporRepo.Bul(r => r.DanisanId == danisanId)
             .OrderByDescending(r => r.OlusturulmaZamani);
     }
+
+    /// <summary>
+    /// Bir haftalık raporu siler. Günlük kaydın aksine, haftalık raporun tamamı yapay
+    /// zeka tarafından üretildiği için (ayrı bir "danışanın yazdığı metin" kısmı yoktur),
+    /// burada "sadece AI kısmını temizleme" değil, raporun tamamını silme vardır. Aynı
+    /// yetki kuralı geçerlidir: Kullanici.DanisanSilebilirMi() ile, stajyerler silemez.
+    /// </summary>
+    public void RaporSil(int raporId, Kullanici islemiYapan)
+    {
+        if (!islemiYapan.DanisanSilebilirMi())
+        {
+            throw new InvalidOperationException(
+                $"{islemiYapan.RolAdi} rolündeki kullanıcılar haftalık raporu silemez.");
+        }
+
+        var rapor = _raporRepo.GetirId(raporId)
+            ?? throw new GecersizGunlukKaydiException($"Id'si {raporId} olan rapor bulunamadı.");
+
+        _raporRepo.Sil(rapor);
+        _raporRepo.KaydetDegisiklikleri();
+    }
 }

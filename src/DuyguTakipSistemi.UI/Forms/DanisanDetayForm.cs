@@ -15,6 +15,7 @@ namespace DuyguTakipSistemi.UI.Forms;
 /// </summary>
 public class DanisanDetayForm : Form
 {
+    private readonly Kullanici _girisYapan;
     private readonly Danisan _danisan;
     private readonly GunlukKaydiService _gunlukKaydiService;
     private readonly RaporServisi _raporServisi;
@@ -23,12 +24,15 @@ public class DanisanDetayForm : Form
     private readonly DataGridView _kayitGrid = new();
     private readonly DataGridView _raporGrid = new();
     private readonly Button _yeniKayitButonu = new();
+    private readonly Button _kayitSilButonu = new();
     private readonly Button _raporOlusturButonu = new();
+    private readonly Button _raporSilButonu = new();
     private readonly Button _geriButonu = new();
     private readonly Label _durumEtiketi = new();
 
-    public DanisanDetayForm(Danisan danisan, GunlukKaydiService gunlukKaydiService, RaporServisi raporServisi)
+    public DanisanDetayForm(Kullanici girisYapan, Danisan danisan, GunlukKaydiService gunlukKaydiService, RaporServisi raporServisi)
     {
+        _girisYapan = girisYapan;
         _danisan = danisan;
         _gunlukKaydiService = gunlukKaydiService;
         _raporServisi = raporServisi;
@@ -39,13 +43,13 @@ public class DanisanDetayForm : Form
     }
 
     private sealed record KayitSatiri(int Id, DateTime Tarih, string Metin, string? AiEtiket, double? AiGuven, string? AiYorum);
-    private sealed record RaporSatiri(DateTime Baslangic, DateTime Bitis, double OrtalamaPuan, string Ozet);
+    private sealed record RaporSatiri(int Id, DateTime Baslangic, DateTime Bitis, double OrtalamaPuan, string Ozet);
 
     private void KontrolleriOlustur()
     {
         Text = $"Danışan Detayı — {_danisan.AdSoyad}";
         Width = 820;
-        Height = 620;
+        Height = 610;
         StartPosition = FormStartPosition.CenterParent;
 
         _baslikEtiketi.Text = $"{_danisan.AdSoyad}  (Yaş: {_danisan.Yas})   Tel: {_danisan.Telefon}   E-posta: {_danisan.Email}";
@@ -68,6 +72,17 @@ public class DanisanDetayForm : Form
         _yeniKayitButonu.Width = 200;
         _yeniKayitButonu.Click += YeniKayitButonu_Click;
 
+        _kayitSilButonu.Text = "Seçili Kaydı Sil";
+        _kayitSilButonu.Location = new Point(230, 300);
+        _kayitSilButonu.Width = 150;
+        _kayitSilButonu.Click += KayitSilButonu_Click;
+        _kayitSilButonu.Enabled = _girisYapan.DanisanSilebilirMi();
+        if (!_kayitSilButonu.Enabled)
+        {
+            var kayitSilToolTip = new ToolTip();
+            kayitSilToolTip.SetToolTip(_kayitSilButonu, $"{_girisYapan.RolAdi} rolündeki kullanıcılar günlük kaydı silemez.");
+        }
+
         var raporBaslik = new Label { Text = "Haftalık Raporlar:  (tam özeti görmek için bir satıra çift tıklayın)", Location = new Point(20, 345), AutoSize = true };
 
         _raporGrid.Location = new Point(20, 370);
@@ -83,7 +98,18 @@ public class DanisanDetayForm : Form
         _raporOlusturButonu.Width = 280;
         _raporOlusturButonu.Click += RaporOlusturButonu_Click;
 
-        _durumEtiketi.Location = new Point(320, 535);
+        _raporSilButonu.Text = "Seçili Raporu Sil";
+        _raporSilButonu.Location = new Point(310, 530);
+        _raporSilButonu.Width = 140;
+        _raporSilButonu.Click += RaporSilButonu_Click;
+        _raporSilButonu.Enabled = _girisYapan.DanisanSilebilirMi();
+        if (!_raporSilButonu.Enabled)
+        {
+            var raporSilToolTip = new ToolTip();
+            raporSilToolTip.SetToolTip(_raporSilButonu, $"{_girisYapan.RolAdi} rolündeki kullanıcılar haftalık raporu silemez.");
+        }
+
+        _durumEtiketi.Location = new Point(460, 535);
         _durumEtiketi.AutoSize = true;
         _durumEtiketi.ForeColor = Color.DarkBlue;
 
@@ -96,9 +122,11 @@ public class DanisanDetayForm : Form
         Controls.Add(gunlukBaslik);
         Controls.Add(_kayitGrid);
         Controls.Add(_yeniKayitButonu);
+        Controls.Add(_kayitSilButonu);
         Controls.Add(raporBaslik);
         Controls.Add(_raporGrid);
         Controls.Add(_raporOlusturButonu);
+        Controls.Add(_raporSilButonu);
         Controls.Add(_durumEtiketi);
         Controls.Add(_geriButonu);
     }
@@ -117,7 +145,7 @@ public class DanisanDetayForm : Form
     private void RaporlariYenile()
     {
         var raporlar = _raporServisi.DanisaninRaporlari(_danisan.Id)
-            .Select(r => new RaporSatiri(r.BaslangicTarihi, r.BitisTarihi, r.OrtalamaDuyguPuani, r.OzetMetni))
+            .Select(r => new RaporSatiri(r.Id, r.BaslangicTarihi, r.BitisTarihi, r.OrtalamaDuyguPuani, r.OzetMetni))
             .ToList();
         _raporGrid.DataSource = raporlar;
     }
@@ -191,6 +219,78 @@ public class DanisanDetayForm : Form
         if (ekleForm.ShowDialog(this) == DialogResult.OK)
         {
             KayitlariYenile();
+        }
+    }
+
+    /// <summary>
+    /// Günlük kayıtları listesinde seçili satırı siler. Danışan silmeyle aynı yetki
+    /// kuralı geçerlidir: stajyerler günlük kaydı silemez (buton zaten bu durumda pasif).
+    /// </summary>
+    private void KayitSilButonu_Click(object? sender, EventArgs e)
+    {
+        if (_kayitGrid.CurrentRow?.DataBoundItem is not KayitSatiri satir)
+        {
+            MessageBox.Show("Lütfen listeden bir günlük kaydı seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var onay = MessageBox.Show(
+            $"{satir.Tarih:dd.MM.yyyy HH:mm} tarihli günlük kaydını silmek istediğinize emin misiniz?",
+            "Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (onay != DialogResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            _gunlukKaydiService.KayitSil(satir.Id, _girisYapan);
+            KayitlariYenile();
+        }
+        catch (InvalidOperationException hata)
+        {
+            MessageBox.Show(hata.Message, "Yetki Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        catch (GecersizGunlukKaydiException hata)
+        {
+            MessageBox.Show(hata.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    /// <summary>
+    /// Haftalık raporlar listesinde seçili satırı tamamen siler. Günlük kaydın aksine
+    /// burada "sadece AI kısmını temizle" seçeneği yoktur, çünkü raporun tamamı AI
+    /// tarafından üretilir — silinecek ayrı bir "danışan metni" yoktur. Aynı yetki
+    /// kuralı geçerlidir: stajyerler silemez (buton zaten bu durumda pasif).
+    /// </summary>
+    private void RaporSilButonu_Click(object? sender, EventArgs e)
+    {
+        if (_raporGrid.CurrentRow?.DataBoundItem is not RaporSatiri satir)
+        {
+            MessageBox.Show("Lütfen listeden bir haftalık rapor seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var onay = MessageBox.Show(
+            $"{satir.Baslangic:dd.MM.yyyy} — {satir.Bitis:dd.MM.yyyy} dönemine ait haftalık raporu silmek istediğinize emin misiniz?",
+            "Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (onay != DialogResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            _raporServisi.RaporSil(satir.Id, _girisYapan);
+            RaporlariYenile();
+        }
+        catch (InvalidOperationException hata)
+        {
+            MessageBox.Show(hata.Message, "Yetki Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        catch (GecersizGunlukKaydiException hata)
+        {
+            MessageBox.Show(hata.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

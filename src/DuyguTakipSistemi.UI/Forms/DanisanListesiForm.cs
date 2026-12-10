@@ -137,7 +137,7 @@ public class DanisanListesiForm : Form
             return;
         }
 
-        var detay = new DanisanDetayForm(secili, _gunlukKaydiService, _raporServisi);
+        var detay = new DanisanDetayForm(_girisYapan, secili, _gunlukKaydiService, _raporServisi);
         detay.ShowDialog(this);
     }
 
