@@ -1,3 +1,4 @@
+using DevExpress.XtraEditors;
 using DuyguTakipSistemi.Business.Services;
 
 namespace DuyguTakipSistemi.UI.Forms;
@@ -7,7 +8,7 @@ namespace DuyguTakipSistemi.UI.Forms;
 /// Core katmanındaki Danisan.AdSoyad property'sinde (encapsulation + validasyon) iki
 /// katmanlı olarak yapılır; ikincisi başarısız olursa kullanıcıya anlamlı bir hata gösterilir.
 /// </summary>
-public class DanisanEkleForm : Form
+public class DanisanEkleForm : XtraForm
 {
     private readonly DanisanService _danisanService;
     private readonly int _psikologId;

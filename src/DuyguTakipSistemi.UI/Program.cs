@@ -1,4 +1,6 @@
 using System.Net.Http;
+using DevExpress.LookAndFeel;
+using DevExpress.XtraEditors;
 using DuyguTakipSistemi.Business.AI;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
@@ -27,6 +29,17 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
+        // NOT (DevExpress görünüm): Tüm uygulamaya tek bir "skin" (hazır tema)
+        // uygulanıyor. WindowsFormsSettings.EnableFormSkins(), sadece DevExpress
+        // kontrollerini değil, formların kendisini ve üzerindeki standart WinForms
+        // kontrollerini (Button, Label, DataGridView, TextBox vb.) de aynı temayla
+        // boyar — tek şart, formların DevExpress.XtraEditors.XtraForm'dan türemesi
+        // (bkz. her formun sınıf tanımı). Başka bir skin denemek istenirse, aşağıdaki
+        // isim DevExpress'in hazır skin adlarından biriyle (örn. "WXI", "Basic",
+        // "The Bezier", "Office 2016 Colorful") değiştirilebilir.
+        WindowsFormsSettings.EnableFormSkins();
+        UserLookAndFeel.Default.SetSkinStyle("Office 2019 Colorful");
+
         UygulamaAyarlari ayarlar;
         try
         {
@@ -48,6 +61,7 @@ internal static class Program
         IRepository<Danisan> danisanRepo = new Repository<Danisan>(baglam);
         IRepository<GunlukKaydi> kayitRepo = new Repository<GunlukKaydi>(baglam);
         IRepository<HaftalikRapor> raporRepo = new Repository<HaftalikRapor>(baglam);
+        IRepository<Seans> seansRepo = new Repository<Seans>(baglam);
 
         using var httpClient = new HttpClient();
         var claudeAyarlari = new ClaudeApiAyarlari
@@ -66,8 +80,9 @@ internal static class Program
         var danisanService = new DanisanService(danisanRepo);
         var gunlukKaydiService = new GunlukKaydiService(kayitRepo, aiServisi);
         var raporServisi = new RaporServisi(kayitRepo, raporRepo, aiServisi, danisanService);
+        var seansServisi = new SeansServisi(seansRepo);
 
-        using var girisForm = new GirisForm(baglam, danisanService, gunlukKaydiService, raporServisi);
+        using var girisForm = new GirisForm(baglam, danisanService, gunlukKaydiService, raporServisi, seansServisi);
         Application.Run(girisForm);
     }
 }

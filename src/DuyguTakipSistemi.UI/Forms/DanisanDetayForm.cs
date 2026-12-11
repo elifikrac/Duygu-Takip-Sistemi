@@ -1,3 +1,5 @@
+using System.Drawing.Printing;
+using DevExpress.XtraEditors;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
 using DuyguTakipSistemi.Core.Exceptions;
@@ -13,7 +15,7 @@ namespace DuyguTakipSistemi.UI.Forms;
 /// "Rapor Özeti" metinlerinin gösterildiği alanlar isterseniz DevExpress MemoEdit ile
 /// değiştirilebilir.
 /// </summary>
-public class DanisanDetayForm : Form
+public class DanisanDetayForm : XtraForm
 {
     private readonly Kullanici _girisYapan;
     private readonly Danisan _danisan;
@@ -27,6 +29,7 @@ public class DanisanDetayForm : Form
     private readonly Button _kayitSilButonu = new();
     private readonly Button _raporOlusturButonu = new();
     private readonly Button _raporSilButonu = new();
+    private readonly Button _raporYazdirButonu = new();
     private readonly Button _geriButonu = new();
     private readonly Label _durumEtiketi = new();
 
@@ -49,7 +52,7 @@ public class DanisanDetayForm : Form
     {
         Text = $"Danışan Detayı — {_danisan.AdSoyad}";
         Width = 820;
-        Height = 610;
+        Height = 650;
         StartPosition = FormStartPosition.CenterParent;
 
         _baslikEtiketi.Text = $"{_danisan.AdSoyad}  (Yaş: {_danisan.Yas})   Tel: {_danisan.Telefon}   E-posta: {_danisan.Email}";
@@ -113,6 +116,17 @@ public class DanisanDetayForm : Form
         _durumEtiketi.AutoSize = true;
         _durumEtiketi.ForeColor = Color.DarkBlue;
 
+        // NOT (opsiyonel/bonus madde): Ayrı bir DevExpress Reporting (XtraReport)
+        // bağımlılığı eklemeden, föyde de izin verilen daha basit bir yol:
+        // System.Drawing.Printing.PrintDocument ile tek sayfalık bir çıktı çizip
+        // Windows'un yerleşik yazdırma önizlemesini açıyoruz. Önizlemedeki yazıcı
+        // listesinden "Microsoft Print to PDF" seçilerek rapor doğrudan PDF'e de
+        // aktarılabilir (bkz. RaporYazdirButonu_Click / RaporSayfasiCiz).
+        _raporYazdirButonu.Text = "Seçili Raporu Yazdır / PDF'e Aktar";
+        _raporYazdirButonu.Location = new Point(20, 565);
+        _raporYazdirButonu.Width = 230;
+        _raporYazdirButonu.Click += RaporYazdirButonu_Click;
+
         _geriButonu.Text = "Geri";
         _geriButonu.Location = new Point(700, 15);
         _geriButonu.Width = 90;
@@ -127,6 +141,7 @@ public class DanisanDetayForm : Form
         Controls.Add(_raporGrid);
         Controls.Add(_raporOlusturButonu);
         Controls.Add(_raporSilButonu);
+        Controls.Add(_raporYazdirButonu);
         Controls.Add(_durumEtiketi);
         Controls.Add(_geriButonu);
     }
@@ -189,7 +204,7 @@ public class DanisanDetayForm : Form
     /// <summary>Uzun bir metni, kaydırma çubuklu salt-okunur bir pencerede gösteren küçük yardımcı.</summary>
     private static void TamMetniGoster(string baslik, string icerik)
     {
-        using var detayForm = new Form
+        using var detayForm = new XtraForm
         {
             Text = baslik,
             Width = 520,
@@ -292,6 +307,71 @@ public class DanisanDetayForm : Form
         {
             MessageBox.Show(hata.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    /// <summary>
+    /// Seçili haftalık raporu basit bir sayfaya çizip Windows'un yazdırma önizlemesini
+    /// açar (bkz. RaporSayfasiCiz). Önizlemedeki yazıcı listesinden "Microsoft Print to
+    /// PDF" seçilerek rapor PDF dosyası olarak da kaydedilebilir.
+    /// </summary>
+    private void RaporYazdirButonu_Click(object? sender, EventArgs e)
+    {
+        if (_raporGrid.CurrentRow?.DataBoundItem is not RaporSatiri satir)
+        {
+            MessageBox.Show("Lütfen listeden bir haftalık rapor seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var belge = new PrintDocument
+        {
+            DocumentName = $"Haftalik_Rapor_{_danisan.AdSoyad}_{satir.Baslangic:yyyyMMdd}"
+        };
+        belge.PrintPage += (_, args) => RaporSayfasiCiz(args, satir);
+
+        using var onizleme = new PrintPreviewDialog
+        {
+            Document = belge,
+            Width = 800,
+            Height = 700,
+            StartPosition = FormStartPosition.CenterParent
+        };
+        onizleme.ShowDialog(this);
+    }
+
+    /// <summary>Seçili haftalık raporun bir yazdırma sayfasına nasıl çizileceğini tanımlar.</summary>
+    private void RaporSayfasiCiz(PrintPageEventArgs e, RaporSatiri satir)
+    {
+        var grafik = e.Graphics;
+        if (grafik is null)
+        {
+            return;
+        }
+
+        using var baslikFontu = new Font("Segoe UI", 16, FontStyle.Bold);
+        using var altBaslikFontu = new Font("Segoe UI", 11, FontStyle.Bold);
+        using var normalFont = new Font("Segoe UI", 10);
+
+        float x = e.MarginBounds.Left;
+        float y = e.MarginBounds.Top;
+        float genislik = e.MarginBounds.Width;
+
+        grafik.DrawString("Haftalık Duygu Takip Raporu", baslikFontu, Brushes.Black, x, y);
+        y += baslikFontu.GetHeight(grafik) + 10;
+
+        grafik.DrawString($"Danışan: {_danisan.AdSoyad}", altBaslikFontu, Brushes.Black, x, y);
+        y += altBaslikFontu.GetHeight(grafik) + 4;
+
+        grafik.DrawString($"Dönem: {satir.Baslangic:dd.MM.yyyy} — {satir.Bitis:dd.MM.yyyy}", normalFont, Brushes.Black, x, y);
+        y += normalFont.GetHeight(grafik) + 4;
+
+        grafik.DrawString($"Ortalama duygu puanı: {satir.OrtalamaPuan}", normalFont, Brushes.Black, x, y);
+        y += normalFont.GetHeight(grafik) + 14;
+
+        grafik.DrawString("Özet:", altBaslikFontu, Brushes.Black, x, y);
+        y += altBaslikFontu.GetHeight(grafik) + 4;
+
+        var ozetAlani = new RectangleF(x, y, genislik, e.MarginBounds.Bottom - y);
+        grafik.DrawString(satir.Ozet, normalFont, Brushes.Black, ozetAlani);
     }
 
     private async void RaporOlusturButonu_Click(object? sender, EventArgs e)

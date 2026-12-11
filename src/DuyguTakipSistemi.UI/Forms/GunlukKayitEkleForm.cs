@@ -1,3 +1,4 @@
+using DevExpress.XtraEditors;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Enums;
 using DuyguTakipSistemi.Core.Exceptions;
@@ -11,13 +12,13 @@ namespace DuyguTakipSistemi.UI.Forms;
 ///
 /// NOT (DevExpress): Buradaki çok satırlı TextBox, DevExpress MemoEdit ile değiştirilebilir.
 /// </summary>
-public class GunlukKayitEkleForm : Form
+public class GunlukKayitEkleForm : XtraForm
 {
     private readonly GunlukKaydiService _gunlukKaydiService;
     private readonly int _danisanId;
 
     private readonly TextBox _metinKutusu = new();
-    private readonly ComboBox _duyguComboBox = new();
+    private readonly System.Windows.Forms.ComboBox _duyguComboBox = new();
     private readonly Button _kaydetButonu = new();
     private readonly Button _iptalButonu = new();
     private readonly Label _sonucEtiketi = new();

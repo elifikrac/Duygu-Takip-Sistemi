@@ -1,3 +1,4 @@
+using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using DuyguTakipSistemi.Business.Services;
@@ -13,7 +14,7 @@ namespace DuyguTakipSistemi.UI.Forms;
 /// DevExpress: Liste, DevExpress'in GridControl + GridView kontrolüyle gösteriliyor
 /// (Gün 3 — föyde özellikle istenen DevExpress bileşeni budur).
 /// </summary>
-public class DanisanListesiForm : Form
+public class DanisanListesiForm : XtraForm
 {
     private readonly Kullanici _girisYapan;
     private readonly int _psikologId;

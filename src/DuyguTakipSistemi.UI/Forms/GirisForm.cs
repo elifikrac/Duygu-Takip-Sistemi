@@ -15,12 +15,13 @@ namespace DuyguTakipSistemi.UI.Forms;
 /// DevExpress: Kullanıcı seçimi DevExpress LookUpEdit, giriş butonu DevExpress
 /// SimpleButton ile yapılıyor (Gün 2 — DevExpress entegrasyonu).
 /// </summary>
-public class GirisForm : Form
+public class GirisForm : XtraForm
 {
     private readonly DuyguTakipDbContext _baglam;
     private readonly DanisanService _danisanService;
     private readonly GunlukKaydiService _gunlukKaydiService;
     private readonly RaporServisi _raporServisi;
+    private readonly SeansServisi _seansServisi;
 
     private readonly LookUpEdit _kullaniciLookUp = new();
     private readonly SimpleButton _girisButonu = new();
@@ -32,12 +33,14 @@ public class GirisForm : Form
         DuyguTakipDbContext baglam,
         DanisanService danisanService,
         GunlukKaydiService gunlukKaydiService,
-        RaporServisi raporServisi)
+        RaporServisi raporServisi,
+        SeansServisi seansServisi)
     {
         _baglam = baglam;
         _danisanService = danisanService;
         _gunlukKaydiService = gunlukKaydiService;
         _raporServisi = raporServisi;
+        _seansServisi = seansServisi;
 
         KontrolleriOlustur();
         KullanicilariYukle();
@@ -95,7 +98,7 @@ public class GirisForm : Form
             return;
         }
 
-        var anaForm = new AnaForm(secilen, _danisanService, _gunlukKaydiService, _raporServisi);
+        var anaForm = new AnaForm(secilen, _danisanService, _gunlukKaydiService, _raporServisi, _seansServisi);
         Hide();
         // NOT: Ana ekrandan "Çıkış" ile dönüldüğünde uygulamayı tamamen kapatmak yerine
         // (eski davranış: Close() -> GirisForm de kapanır -> uygulama sonlanır),
