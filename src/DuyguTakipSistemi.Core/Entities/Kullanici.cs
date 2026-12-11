@@ -42,4 +42,11 @@ public abstract class Kullanici
     /// Arayüzde ("Giriş yapan: ...") gösterilecek rol adı. Alt sınıfa göre değişir.
     /// </summary>
     public abstract string RolAdi { get; }
+
+    /// <summary>
+    /// Bu kullanıcının yeni bir Psikolog (doktor) ya da Stajyer (asistan) hesabı
+    /// oluşturmaya yetkisi olup olmadığını belirler. Varsayılan olarak hayır; yalnızca
+    /// Psikolog bunu geçersiz kılar (override eder).
+    /// </summary>
+    public virtual bool KullaniciEkleyebilirMi() => false;
 }

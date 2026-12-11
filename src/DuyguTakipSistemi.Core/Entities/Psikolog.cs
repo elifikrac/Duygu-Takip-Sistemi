@@ -14,4 +14,6 @@ public class Psikolog : Kullanici
     public override bool DanisanSilebilirMi() => true;
 
     public override string RolAdi => "Psikolog";
+
+    public override bool KullaniciEkleyebilirMi() => true;
 }

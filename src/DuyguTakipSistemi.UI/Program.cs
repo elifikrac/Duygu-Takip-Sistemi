@@ -62,6 +62,8 @@ internal static class Program
         IRepository<GunlukKaydi> kayitRepo = new Repository<GunlukKaydi>(baglam);
         IRepository<HaftalikRapor> raporRepo = new Repository<HaftalikRapor>(baglam);
         IRepository<Seans> seansRepo = new Repository<Seans>(baglam);
+        IRepository<Psikolog> psikologRepo = new Repository<Psikolog>(baglam);
+        IRepository<Stajyer> stajyerRepo = new Repository<Stajyer>(baglam);
 
         using var httpClient = new HttpClient();
         var claudeAyarlari = new ClaudeApiAyarlari
@@ -81,8 +83,9 @@ internal static class Program
         var gunlukKaydiService = new GunlukKaydiService(kayitRepo, aiServisi);
         var raporServisi = new RaporServisi(kayitRepo, raporRepo, aiServisi, danisanService);
         var seansServisi = new SeansServisi(seansRepo);
+        var kullaniciServisi = new KullaniciServisi(psikologRepo, stajyerRepo);
 
-        using var girisForm = new GirisForm(baglam, danisanService, gunlukKaydiService, raporServisi, seansServisi);
+        using var girisForm = new GirisForm(danisanService, gunlukKaydiService, raporServisi, seansServisi, kullaniciServisi);
         Application.Run(girisForm);
     }
 }

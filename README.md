@@ -2,18 +2,29 @@
 
 Psikologların, danışanlarını yönetebildiği; danışanların seanslar arasında
 istedikleri an duygu/düşüncelerini yazılı olarak kaydedebildiği ve her kaydın
-**Google Gemini API** ile otomatik duygu analizinden geçirildiği, Windows
-masaüstü (WinForms) uygulaması. Haftalık dönemlerde, o haftaki kayıtlardan
-yapay zeka destekli bir özet rapor üretilir.
+**yapay zeka (Anthropic Claude API)** ile otomatik duygu analizinden geçirildiği,
+Windows masaüstü (WinForms) uygulaması. Haftalık dönemlerde, o haftaki
+kayıtlardan yapay zeka destekli bir özet rapor üretilir.
 
 Nesne Tabanlı Programlama dersi dönem sonu projesi olarak geliştirilmiştir.
+
+## Özellikler
+
+- Şifreli giriş (e-posta + şifre; şifreler salt + SHA-256 ile hash'lenerek saklanır)
+- Psikolog / Stajyer rol ayrımı (çok biçimlilik ile uygulanan yetki farkı — yalnızca Psikolog danışan/kayıt/rapor/seans silebilir ve yeni asistan/doktor hesabı ekleyebilir)
+- Danışan kaydı oluşturma, listeleme, silme
+- Günlük duygu kaydı ekleme + otomatik AI duygu analizi (etiket, güven skoru, kısa yorum)
+- Haftalık rapor oluşturma (AI tarafından üretilen metinsel özet + ortalama duygu puanı) ve silme
+- Haftalık raporu yazdırma / PDF'e aktarma (`PrintDocument` + `PrintPreviewDialog`)
+- Seans (randevu) planlama, listeleme, silme
+- DevExpress tabanlı, skin destekli arayüz
 
 ## Kullanılan Teknolojiler
 
 - **.NET 8** / **C#** — WinForms masaüstü uygulaması
-- **DevExpress WinForms** — kullanıcı arayüzü bileşenleri (GridControl, LookUpEdit, SimpleButton, vb.)
+- **DevExpress WinForms** — kullanıcı arayüzü bileşenleri (GridControl, LookUpEdit, SimpleButton, XtraForm + skin, vb.)
 - **Entity Framework Core** + **SQLite** — veri erişimi ve kalıcılık
-- **Google Gemini API** (`gemini-flash-latest`, ücretsiz katman) — günlük kayıtların duygu analizi ve haftalık özet üretimi
+- **Anthropic Claude API** (`claude-haiku-4-5`) — günlük kayıtların duygu analizi ve haftalık özet üretimi (bkz. aşağıdaki "Yapay Zeka Kullanımı Hakkında Not")
 - **xUnit** — birim testleri
 - **Git / GitHub** — sürüm kontrolü
 
@@ -30,7 +41,7 @@ DuyguTakipSistemi.sln
 src/
   DuyguTakipSistemi.Core/        Varlıklar, enum'lar, istisnalar, arayüzler (dış bağımlılık yok)
   DuyguTakipSistemi.DataAccess/  EF Core DbContext, Repository<T>, SQLite
-  DuyguTakipSistemi.Business/    Servisler (DanisanService, GunlukKaydiService, RaporServisi), Gemini AI entegrasyonu
+  DuyguTakipSistemi.Business/    Servisler (DanisanService, GunlukKaydiService, RaporServisi, SeansServisi), Claude/Gemini AI entegrasyonu
   DuyguTakipSistemi.UI/          WinForms ekranları (DevExpress kontrolleriyle)
 tests/
   DuyguTakipSistemi.Tests/       xUnit birim testleri
@@ -38,7 +49,7 @@ tools/
   DuyguTakipSistemi.KonsolDemo/  Gerçek veritabanı/AI olmadan, Core+Business akışını gösteren konsol demo
 docs/
   7-GUNLUK-PLAN.md               Geliştirme takvimi
-  KURULUM-REHBERI.md             Visual Studio, DevExpress, GitHub, Gemini API kurulum adımları
+  KURULUM-REHBERI.md             Visual Studio, DevExpress, GitHub, AI API (Gemini/Claude) kurulum adımları
   RAPOR-DESTEK-MATERYALI.md      Yazılı rapor için ER diyagramı ve OOP/sınıf haritası
 ```
 
@@ -47,21 +58,35 @@ docs/
 1. `docs/KURULUM-REHBERI.md` dosyasındaki adımları takip ederek Visual Studio 2026
    (.NET masaüstü geliştirme iş yükü) ve DevExpress deneme sürümünü kurun.
 2. `src/DuyguTakipSistemi.UI/appsettings.json.ornek` dosyasını `appsettings.json`
-   olarak kopyalayın ve kendi (ücretsiz) Google Gemini API anahtarınızı girin.
+   olarak kopyalayın ve `"Claude"` bölümüne kendi Anthropic Claude API anahtarınızı
+   girin (`"Gemini"` bölümü şema gereği dosyada bulunmalı, ama boş bırakılabilir —
+   uygulama varsayılan olarak Claude'u kullanıyor).
 3. `DuyguTakipSistemi.sln` dosyasını Visual Studio ile açın, `DuyguTakipSistemi.UI`
    projesini Startup Project yapın ve F5 ile çalıştırın.
 
 İlk çalıştırmada SQLite veritabanı otomatik oluşturulur ve örnek bir Psikolog +
-Stajyer kullanıcısıyla doldurulur.
+Stajyer kullanıcısıyla doldurulur. Demo giriş bilgileri:
+
+| Rol | E-posta | Şifre |
+|---|---|---|
+| Psikolog (Dr. Ayşe Yılmaz) | `ayse.yilmaz@klinik.test` | `Psikolog123!` |
+| Stajyer (Elif Kaya) | `elif.kaya@klinik.test` | `Asistan123!` |
+
+> Not: Bu demo veriler yalnızca veritabanı dosyası (`duygu_takip.db`) ilk kez
+> oluşturulurken eklenir. Daha önce çalıştırdıysanız ve yeni şifreli giriş
+> sistemiyle giremiyorsanız, `duygu_takip.db` dosyasını (genelde
+> `src/DuyguTakipSistemi.UI/bin/Debug/...` altında) silip uygulamayı tekrar
+> çalıştırın — veritabanı yeni şemayla ve hash'lenmiş şifrelerle yeniden oluşur.
 
 ## Yapay Zeka Kullanımı Hakkında Not
 
 Bu projenin kod geliştirme sürecinde Claude (Anthropic) bir yapay zeka asistanı
 olarak kullanılmıştır. Ayrıca uygulamanın kendisi de, günlük kayıtların duygu
-analizini ve haftalık özetlerini üretmek için Google Gemini API'sini (bulut tabanlı
-LLM) çalışma zamanında kullanmaktadır. (Projede, aynı arayüzü uygulayan alternatif
-bir Claude entegrasyonu da bulunmaktadır; varsayılan olarak ücretsiz olduğu için
-Gemini etkindir.)
+analizini ve haftalık özetlerini üretmek için **Anthropic Claude API**'sini
+(bulut tabanlı LLM, `claude-haiku-4-5` modeli) çalışma zamanında kullanmaktadır.
+(Projede, `IDuyguAnalizServisi` arayüzü sayesinde aynı sözleşmeyi uygulayan
+alternatif bir Google Gemini entegrasyonu da bulunmaktadır — `Program.cs`'teki
+ilgili satırlar değiştirilerek kolayca ona geçilebilir.)
 
 ## Lisans / Akademik Not
 

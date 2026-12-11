@@ -1,4 +1,5 @@
 using DuyguTakipSistemi.Core.Entities;
+using DuyguTakipSistemi.Core.Guvenlik;
 
 namespace DuyguTakipSistemi.DataAccess;
 
@@ -19,11 +20,15 @@ public static class VeriTabaniBaslatici
 
         if (!baglam.Psikologlar.Any())
         {
+            // NOT (şifreli giriş): Demo hesapların şifreleri düz metin olarak hiçbir yerde
+            // tutulmuyor — SifreYardimcisi ile salt + SHA-256 hash'lenip öyle saklanıyor.
+            // Demo giriş bilgileri: ayse.yilmaz@klinik.test / Psikolog123! ve
+            // elif.kaya@klinik.test / Asistan123!
             var ornekPsikolog = new Psikolog
             {
                 AdSoyad = "Dr. Ayşe Yılmaz",
                 Email = "ayse.yilmaz@klinik.test",
-                SifreHash = "demo",
+                SifreHash = SifreYardimcisi.SifreHashOlustur("Psikolog123!"),
                 Unvan = "Klinik Psikolog",
                 LisansNo = "PSİ-00123"
             };
@@ -31,9 +36,9 @@ public static class VeriTabaniBaslatici
 
             var ornekStajyer = new Stajyer
             {
-                AdSoyad = "Elif Stajyer",
-                Email = "elif.stajyer@klinik.test",
-                SifreHash = "demo"
+                AdSoyad = "Elif Kaya",
+                Email = "elif.kaya@klinik.test",
+                SifreHash = SifreYardimcisi.SifreHashOlustur("Asistan123!")
             };
             baglam.Stajyerler.Add(ornekStajyer);
 
