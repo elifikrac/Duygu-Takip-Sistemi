@@ -90,4 +90,20 @@ public class KullaniciPolimorfizmTestleri
         Assert.False(stajyer.DanisanSilebilirMi());
         Assert.Equal("Stajyer", stajyer.RolAdi);
     }
+
+    /// <summary>
+    /// Faz 3: Danisan artık Kullanici'nin üçüncü alt sınıfı — kendi RolAdi'na sahip ve
+    /// personel ekranlarına (paylaşım/rapor özeti, mesaj kutusu) erişemiyor.
+    /// </summary>
+    [Fact]
+    public void Danisan_PersonelEkranlarinaErisemez()
+    {
+        var danisan = new Danisan { AdSoyad = "Danışan Test" };
+
+        Assert.Equal("Danışan", danisan.RolAdi);
+        Assert.False(danisan.DanisanSilebilirMi());
+        Assert.False(danisan.PaylasimlaraErisebilirMi());
+        Assert.False(danisan.RaporlaraErisebilirMi());
+        Assert.False(danisan.MesajKutusunaErisebilirMi());
+    }
 }

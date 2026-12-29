@@ -11,12 +11,14 @@ Console.WriteLine("(Bu demo, Core + Business katmanlarını, bellek içi sahte r
 Console.WriteLine(" gerçek veritabanı veya gerçek Gemini API çağrısı yapmadan sınar.)\n");
 
 // --- Katmanları kur (gerçek uygulamada WinForms'taki DI/Program.cs bunu EF Core + Gemini ile yapacak) ---
+var kullaniciRepo = new BellekIciRepository<Kullanici>(k => k.Id, (k, id) => k.Id = id);
 var danisanRepo = new BellekIciRepository<Danisan>(d => d.Id, (d, id) => d.Id = id);
 var kayitRepo = new BellekIciRepository<GunlukKaydi>(k => k.Id, (k, id) => k.Id = id);
 var raporRepo = new BellekIciRepository<HaftalikRapor>(r => r.Id, (r, id) => r.Id = id);
 var sahteAiServisi = new SahteYapayZekaServisi();
 
-var danisanService = new DanisanService(danisanRepo);
+var kullaniciServisi = new KullaniciServisi(kullaniciRepo);
+var danisanService = new DanisanService(danisanRepo, kullaniciServisi);
 var gunlukKaydiService = new GunlukKaydiService(kayitRepo, sahteAiServisi);
 var raporServisi = new RaporServisi(kayitRepo, raporRepo, sahteAiServisi, danisanService);
 
@@ -28,7 +30,7 @@ Console.WriteLine($"Giriş yapan: {drAyse.AdSoyad} ({drAyse.RolAdi}) — danış
 Console.WriteLine($"Giriş yapan: {stajyerMehmet.AdSoyad} ({stajyerMehmet.RolAdi}) — danışan silebilir mi? {stajyerMehmet.DanisanSilebilirMi()}\n");
 
 // --- 2) Danışan ekle ---
-var danisan = danisanService.DanisanEkle("Elif Örnek", new DateTime(1998, 3, 12), "0555 000 00 00", "elif@ornek.test", drAyse.Id);
+var danisan = danisanService.DanisanEkle("Elif Örnek", new DateTime(1998, 3, 12), "0555 000 00 00", "elif@ornek.test", "Danisan123!", drAyse.Id);
 Console.WriteLine($"Danışan eklendi: {danisan.AdSoyad} (Id={danisan.Id}, Yaş={danisan.Yas})\n");
 
 // --- 3) Birkaç günlük kaydı ekle (her biri otomatik "analiz" edilir) ---

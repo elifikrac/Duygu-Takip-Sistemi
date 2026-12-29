@@ -12,14 +12,19 @@ namespace DuyguTakipSistemi.Tests;
 /// </summary>
 public class DanisanServiceTestleri
 {
-    private static DanisanService YeniServisOlustur() =>
-        new(new BellekIciRepository<Danisan>(d => d.Id, (d, id) => d.Id = id));
+    private static DanisanService YeniServisOlustur()
+    {
+        var kullaniciRepo = new BellekIciRepository<Kullanici>(k => k.Id, (k, id) => k.Id = id);
+        var kullaniciServisi = new KullaniciServisi(kullaniciRepo);
+        var danisanRepo = new BellekIciRepository<Danisan>(d => d.Id, (d, id) => d.Id = id);
+        return new DanisanService(danisanRepo, kullaniciServisi);
+    }
 
     [Fact]
     public void Stajyer_DanisanSilmeyeCalisirsa_InvalidOperationException_Firlatilmali()
     {
         var servis = YeniServisOlustur();
-        var danisan = servis.DanisanEkle("Test Danışan", new DateTime(1995, 1, 1), null, null, psikologId: 1);
+        var danisan = servis.DanisanEkle("Test Danışan", new DateTime(1995, 1, 1), null, "test.danisan1@ornek.test", "Danisan123!", psikologId: 1);
         var stajyer = new Stajyer { Id = 2, AdSoyad = "Stajyer Test" };
 
         var hata = Assert.Throws<InvalidOperationException>(() => servis.DanisanSil(danisan.Id, stajyer));
@@ -30,7 +35,7 @@ public class DanisanServiceTestleri
     public void Psikolog_DanisanSilebilmeli()
     {
         var servis = YeniServisOlustur();
-        var danisan = servis.DanisanEkle("Test Danışan", new DateTime(1995, 1, 1), null, null, psikologId: 1);
+        var danisan = servis.DanisanEkle("Test Danışan", new DateTime(1995, 1, 1), null, "test.danisan2@ornek.test", "Danisan123!", psikologId: 1);
         var psikolog = new Psikolog { Id = 1, AdSoyad = "Dr. Test" };
 
         servis.DanisanSil(danisan.Id, psikolog);
@@ -50,13 +55,23 @@ public class DanisanServiceTestleri
     public void PsikologunDanisanlari_SadeceOPsikologaAitOlanlariGetirmeli()
     {
         var servis = YeniServisOlustur();
-        servis.DanisanEkle("Danışan A", new DateTime(1990, 1, 1), null, null, psikologId: 1);
-        servis.DanisanEkle("Danışan B", new DateTime(1991, 1, 1), null, null, psikologId: 2);
-        servis.DanisanEkle("Danışan C", new DateTime(1992, 1, 1), null, null, psikologId: 1);
+        servis.DanisanEkle("Danışan A", new DateTime(1990, 1, 1), null, "danisan.a@ornek.test", "Danisan123!", psikologId: 1);
+        servis.DanisanEkle("Danışan B", new DateTime(1991, 1, 1), null, "danisan.b@ornek.test", "Danisan123!", psikologId: 2);
+        servis.DanisanEkle("Danışan C", new DateTime(1992, 1, 1), null, "danisan.c@ornek.test", "Danisan123!", psikologId: 1);
 
         var sonuc = servis.PsikologunDanisanlari(1).ToList();
 
         Assert.Equal(2, sonuc.Count);
         Assert.All(sonuc, d => Assert.Equal(1, d.PsikologId));
+    }
+
+    [Fact]
+    public void AyniEpostaylaIkinciDanisanEklenirse_GecersizKullaniciException_Firlatilmali()
+    {
+        var servis = YeniServisOlustur();
+        servis.DanisanEkle("Danışan A", new DateTime(1990, 1, 1), null, "tekrarli@ornek.test", "Danisan123!", psikologId: 1);
+
+        Assert.Throws<GecersizKullaniciException>(() =>
+            servis.DanisanEkle("Danışan B", new DateTime(1991, 1, 1), null, "tekrarli@ornek.test", "Danisan123!", psikologId: 1));
     }
 }
