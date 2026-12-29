@@ -40,7 +40,11 @@ public class GeminiDuyguAnalizServisi : IDuyguAnalizServisi
             "metin içermeyen bir yanıt ver:\n" +
             "{\"duygu\": \"cok_olumsuz|olumsuz|notr|olumlu|cok_olumlu\", " +
             "\"guven\": 0.0-1.0 arası bir sayı, " +
-            "\"yorum\": \"psikoloğa yönelik, bir-iki cümlelik kısa ve profesyonel bir gözlem\"}";
+            "\"yorum\": \"psikoloğa yönelik, bir-iki cümlelik kısa ve profesyonel bir gözlem " +
+            "(danışan bunu GÖRMEYECEK)\", " +
+            "\"oneri\": \"doğrudan danışana, ikinci şahıs ('sen' diliyle) hitap eden, o anki " +
+            "duygusuna özel, sıcak ve destekleyici bir-iki cümlelik kişisel gelişim/baş etme " +
+            "önerisi (danışan BUNU görecek, bu yüzden klinik terim veya tanı kullanma)\"}";
 
         var govdeMetni = await IstekGonder(sistemMesaji, $"Analiz edilecek metin:\n\"{metin}\"");
         return JsonAnalizSonucunaCevir(govdeMetni);
@@ -152,12 +156,14 @@ public class GeminiDuyguAnalizServisi : IDuyguAnalizServisi
             var duyguMetni = kok.GetProperty("duygu").GetString() ?? "notr";
             var guven = kok.TryGetProperty("guven", out var guvenElemani) ? guvenElemani.GetDouble() : 0.5;
             var yorum = kok.TryGetProperty("yorum", out var yorumElemani) ? yorumElemani.GetString() ?? string.Empty : string.Empty;
+            var oneri = kok.TryGetProperty("oneri", out var oneriElemani) ? oneriElemani.GetString() ?? string.Empty : string.Empty;
 
             return new DuyguAnalizSonucu
             {
                 DuyguEtiketi = MetniDuyguTuruneCevir(duyguMetni),
                 GuvenSkoru = Math.Clamp(guven, 0.0, 1.0),
-                KisaYorum = yorum
+                KisaYorum = yorum,
+                KisaOneri = oneri
             };
         }
         catch (JsonException hata)

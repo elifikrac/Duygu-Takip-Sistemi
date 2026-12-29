@@ -40,6 +40,7 @@ public class GunlukKaydiService
             kayit.AiDuyguSonucu = analiz.DuyguEtiketi;
             kayit.AiGuvenSkoru = analiz.GuvenSkoru;
             kayit.AiYorumu = analiz.KisaYorum;
+            kayit.AiOnerisi = analiz.KisaOneri;
         }
         catch (YapayZekaServisiException)
         {
@@ -62,6 +63,7 @@ public class GunlukKaydiService
         kayit.AiDuyguSonucu = analiz.DuyguEtiketi;
         kayit.AiGuvenSkoru = analiz.GuvenSkoru;
         kayit.AiYorumu = analiz.KisaYorum;
+        kayit.AiOnerisi = analiz.KisaOneri;
 
         _kayitRepo.Guncelle(kayit);
         _kayitRepo.KaydetDegisiklikleri();
@@ -71,6 +73,18 @@ public class GunlukKaydiService
     public IEnumerable<GunlukKaydi> DanisaninKayitlari(int danisanId)
     {
         return _kayitRepo.Bul(k => k.DanisanId == danisanId)
+            .OrderByDescending(k => k.Tarih);
+    }
+
+    /// <summary>
+    /// Birden çok danışanın kayıtlarını tek listede döner (ana ekrandaki "Danışan
+    /// Paylaşımları" paneli için) — bir psikoloğun tüm danışanlarının son paylaşımlarını
+    /// tek akışta görebilmesi amacıyla kullanılır.
+    /// </summary>
+    public IEnumerable<GunlukKaydi> DanisanIdListesineGoreKayitlar(IEnumerable<int> danisanIdleri)
+    {
+        var idSeti = danisanIdleri.ToHashSet();
+        return _kayitRepo.Bul(k => idSeti.Contains(k.DanisanId))
             .OrderByDescending(k => k.Tarih);
     }
 

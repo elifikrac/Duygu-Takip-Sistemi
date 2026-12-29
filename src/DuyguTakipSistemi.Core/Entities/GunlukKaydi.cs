@@ -41,8 +41,22 @@ public class GunlukKaydi
     /// <summary>Yapay zekanın bu analize ne kadar güvendiği (0.0 - 1.0 arası).</summary>
     public double? AiGuvenSkoru { get; set; }
 
-    /// <summary>Yapay zekanın ürettiği, bir iki cümlelik kısa yorum.</summary>
+    /// <summary>
+    /// Yapay zekanın ürettiği, PSİKOLOĞA yönelik bir-iki cümlelik klinik/gözlemsel
+    /// kısa yorum. Yalnızca Psikolog/Stajyer ekranlarında (DanisanDetayForm) gösterilir.
+    /// </summary>
     public string? AiYorumu { get; set; }
+
+    /// <summary>
+    /// Yapay zekanın ürettiği, doğrudan DANIŞANA yönelik, o anki duyguya özel kişisel
+    /// gelişim/baş etme önerisi.
+    ///
+    /// NOT (kullanıcı isteği — "danışanlar AI analizini görmesin, AI paylaşılan
+    /// duygulara yönelik kişisel gelişim önerileri versin"): Danışan ekranlarında
+    /// (DanisanAnaForm, GunlukKayitEkleForm) ham AiDuyguSonucu/AiGuvenSkoru/AiYorumu
+    /// YERİNE yalnızca bu alan gösterilir.
+    /// </summary>
+    public string? AiOnerisi { get; set; }
 
     private static string Dogrula(string deger)
     {
