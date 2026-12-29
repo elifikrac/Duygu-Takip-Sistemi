@@ -16,4 +16,11 @@ public class Psikolog : Kullanici
     public override string RolAdi => "Psikolog";
 
     public override bool KullaniciEkleyebilirMi() => true;
+
+    /// <summary>
+    /// Danışanların seans talebi gibi mesajlarının düştüğü kutuya erişim. Stajyer de
+    /// bunu artık geçersiz kılıp evet dönüyor (bkz. Stajyer.cs) — ikisi de kendi
+    /// sorumlu oldukları psikoloğun mesaj kutusunu görebiliyor.
+    /// </summary>
+    public override bool MesajKutusunaErisebilirMi() => true;
 }

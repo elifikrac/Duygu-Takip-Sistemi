@@ -21,6 +21,8 @@ public class DuyguTakipDbContext : DbContext
     public DbSet<GunlukKaydi> GunlukKayitlari => Set<GunlukKaydi>();
     public DbSet<HaftalikRapor> HaftalikRaporlar => Set<HaftalikRapor>();
     public DbSet<Seans> Seanslar => Set<Seans>();
+    public DbSet<HatirlatmaNotu> HatirlatmaNotlari => Set<HatirlatmaNotu>();
+    public DbSet<Mesaj> Mesajlar => Set<Mesaj>();
 
     public DuyguTakipDbContext(DbContextOptions<DuyguTakipDbContext> secenekler) : base(secenekler)
     {
@@ -30,16 +32,25 @@ public class DuyguTakipDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Kullanici (abstract) -> Psikolog / Stajyer : Table-Per-Hierarchy (TPH).
-        // Tek bir "Kullanicilar" tablosunda, bir "Discriminator" sütunuyla iki alt tür ayırt edilir.
+        // Kullanici (abstract) -> Psikolog / Stajyer / Danisan : Table-Per-Hierarchy (TPH).
+        // Tek bir "Kullanicilar" tablosunda, bir "Discriminator" sütunuyla üç alt tür ayırt
+        // edilir (Faz 3: Danisan de artık Kullanici'nin bir alt sınıfı — kendi e-posta +
+        // şifresiyle giriş yapabiliyor).
         modelBuilder.Entity<Psikolog>().ToTable("Kullanicilar");
         modelBuilder.Entity<Stajyer>().ToTable("Kullanicilar");
+        modelBuilder.Entity<Danisan>().ToTable("Kullanicilar");
 
         modelBuilder.Entity<Danisan>()
             .HasOne(d => d.Psikolog)
             .WithMany(p => p.Danisanlar)
             .HasForeignKey(d => d.PsikologId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Mesaj>()
+            .HasOne(m => m.Danisan)
+            .WithMany()
+            .HasForeignKey(m => m.DanisanId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<GunlukKaydi>()
             .HasOne(k => k.Danisan)

@@ -2,30 +2,19 @@ namespace DuyguTakipSistemi.Core.Entities;
 
 /// <summary>
 /// Takip edilen danışan. Bir psikoloğa bağlıdır; birden çok günlük kaydı ve seansı olabilir.
+///
+/// NOT (Faz 3 — mimari karar): Danışan artık Kullanici'nin üçüncü somut alt sınıfı.
+/// Böylece Id/AdSoyad/Email/SifreHash Kullanici'den miras alınır ve danışan da (Psikolog
+/// ve Stajyer gibi) kendi e-posta + şifresiyle sisteme giriş yapabilir — aynı "Kullanicilar"
+/// tablosuna (TPH) eşlenir. Danışanın, psikoloğun/asistanın gördüğü personel ekranlarına
+/// (danışan paylaşımları özeti, haftalık rapor özeti, yeni kullanıcı ekleme, mesaj kutusu)
+/// erişimi yoktur; bu yüzden ilgili Kullanici metotlarını aşağıda false olarak geçersiz kılar.
 /// </summary>
-public class Danisan
+public class Danisan : Kullanici
 {
-    public int Id { get; set; }
-
-    private string _adSoyad = string.Empty;
-
-    public string AdSoyad
-    {
-        get => _adSoyad;
-        set => _adSoyad = string.IsNullOrWhiteSpace(value)
-            // NOT: paramName (nameof(value)) kasıtlı olarak verilmiyor — ArgumentException'ın
-            // paramName'li kurucusu, Message'ın sonuna "(Parameter 'value')" gibi teknik bir
-            // ek ekler. Bu mesaj doğrudan ekranda kullanıcıya (psikolog/stajyer) gösterildiği
-            // için burada sade/kullanıcı dostu tutuluyor.
-            ? throw new ArgumentException("Ad Soyad boş olamaz.")
-            : value.Trim();
-    }
-
     public DateTime DogumTarihi { get; set; }
 
     public string? Telefon { get; set; }
-
-    public string? Email { get; set; }
 
     public int PsikologId { get; set; }
 
@@ -54,4 +43,15 @@ public class Danisan
             return yas;
         }
     }
+
+    /// <summary>Bir danışan, başka bir danışan kaydını silme yetkisine sahip değildir.</summary>
+    public override bool DanisanSilebilirMi() => false;
+
+    public override string RolAdi => "Danışan";
+
+    /// <summary>Danışan, psikoloğun/asistanın gördüğü "tüm danışanların paylaşımları" özet ekranına erişemez.</summary>
+    public override bool PaylasimlaraErisebilirMi() => false;
+
+    /// <summary>Danışan, psikoloğun/asistanın gördüğü "tüm danışanların haftalık raporları" özet ekranına erişemez.</summary>
+    public override bool RaporlaraErisebilirMi() => false;
 }

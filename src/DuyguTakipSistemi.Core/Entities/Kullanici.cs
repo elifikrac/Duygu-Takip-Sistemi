@@ -49,4 +49,24 @@ public abstract class Kullanici
     /// Psikolog bunu geçersiz kılar (override eder).
     /// </summary>
     public virtual bool KullaniciEkleyebilirMi() => false;
+
+    /// <summary>
+    /// Danışanların günlük paylaşımlarını (günlük kayıtlarını) görüntüleme yetkisi.
+    /// Varsayılan olarak evet; Asistan (Stajyer) bunu geçersiz kılıp hayır döner.
+    /// </summary>
+    public virtual bool PaylasimlaraErisebilirMi() => true;
+
+    /// <summary>
+    /// Haftalık (AI) raporları görüntüleme yetkisi. Varsayılan olarak evet;
+    /// Asistan (Stajyer) bunu geçersiz kılıp hayır döner.
+    /// </summary>
+    public virtual bool RaporlaraErisebilirMi() => true;
+
+    /// <summary>
+    /// Danışanların gönderdiği seans taleplerinin düştüğü mesaj kutusuna erişim yetkisi.
+    /// Varsayılan olarak hayır; Danışan bu varsayılanı korur. Psikolog VE Stajyer bunu
+    /// geçersiz kılıp evet döner — Stajyer, kendi SorumluPsikologId'si üzerinden sorumlu
+    /// olduğu psikoloğun seans taleplerini aynı bildirim balonuyla görür/yanıtlar.
+    /// </summary>
+    public virtual bool MesajKutusunaErisebilirMi() => false;
 }

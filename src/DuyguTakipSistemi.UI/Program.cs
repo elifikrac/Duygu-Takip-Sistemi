@@ -29,16 +29,17 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        // NOT (DevExpress görünüm): Tüm uygulamaya tek bir "skin" (hazır tema)
-        // uygulanıyor. WindowsFormsSettings.EnableFormSkins(), sadece DevExpress
-        // kontrollerini değil, formların kendisini ve üzerindeki standart WinForms
-        // kontrollerini (Button, Label, DataGridView, TextBox vb.) de aynı temayla
-        // boyar — tek şart, formların DevExpress.XtraEditors.XtraForm'dan türemesi
-        // (bkz. her formun sınıf tanımı). Başka bir skin denemek istenirse, aşağıdaki
-        // isim DevExpress'in hazır skin adlarından biriyle (örn. "WXI", "Basic",
-        // "The Bezier", "Office 2016 Colorful") değiştirilebilir.
+        // NOT (DevExpress görünüm — Faz 4 "modern tasarım" güncellemesi): Tüm uygulamaya
+        // tek bir "skin" (hazır tema) uygulanıyor. WindowsFormsSettings.EnableFormSkins(),
+        // sadece DevExpress kontrollerini değil, formların kendisini ve üzerindeki standart
+        // WinForms kontrollerini de aynı temayla boyar — tek şart, formların
+        // DevExpress.XtraEditors.XtraForm'dan türemesi (bkz. her formun sınıf tanımı).
+        // "Office 2019 Colorful" eski/klasik bir ofis programı hissi verdiği için, daha
+        // düz/sade ve modern bir SaaS uygulaması görünümü veren "WXI" skin'ine geçildi —
+        // bu skin kendi renklerini dayatmadığı için üzerine uyguladığımız pastel
+        // yeşil/pembe/krem tema katmanıyla (bkz. Ayarlar/Tema.cs) çok daha uyumlu çalışıyor.
         WindowsFormsSettings.EnableFormSkins();
-        UserLookAndFeel.Default.SetSkinStyle("Office 2019 Colorful");
+        UserLookAndFeel.Default.SetSkinStyle("WXI");
 
         UygulamaAyarlari ayarlar;
         try
@@ -62,8 +63,13 @@ internal static class Program
         IRepository<GunlukKaydi> kayitRepo = new Repository<GunlukKaydi>(baglam);
         IRepository<HaftalikRapor> raporRepo = new Repository<HaftalikRapor>(baglam);
         IRepository<Seans> seansRepo = new Repository<Seans>(baglam);
-        IRepository<Psikolog> psikologRepo = new Repository<Psikolog>(baglam);
-        IRepository<Stajyer> stajyerRepo = new Repository<Stajyer>(baglam);
+        // NOT (Faz 3): Psikolog/Stajyer/Danisan artık aynı "Kullanicilar" tablosuna (TPH)
+        // eşlendiği için, KullaniciServisi'nin (giriş + e-posta kontrolü) tek bir soyut
+        // taban tür repository'si (IRepository<Kullanici>) yeterli — ayrı ayrı
+        // IRepository<Psikolog>/IRepository<Stajyer> gerekmiyor.
+        IRepository<Kullanici> kullaniciRepo = new Repository<Kullanici>(baglam);
+        IRepository<HatirlatmaNotu> notRepo = new Repository<HatirlatmaNotu>(baglam);
+        IRepository<Mesaj> mesajRepo = new Repository<Mesaj>(baglam);
 
         using var httpClient = new HttpClient();
         var claudeAyarlari = new ClaudeApiAyarlari
@@ -79,13 +85,15 @@ internal static class Program
         // IDuyguAnalizServisi aiServisi = new GeminiDuyguAnalizServisi(httpClient, geminiAyarlari);
         IDuyguAnalizServisi aiServisi = new ClaudeDuyguAnalizServisi(httpClient, claudeAyarlari);
 
-        var danisanService = new DanisanService(danisanRepo);
+        var kullaniciServisi = new KullaniciServisi(kullaniciRepo);
+        var danisanService = new DanisanService(danisanRepo, kullaniciServisi);
         var gunlukKaydiService = new GunlukKaydiService(kayitRepo, aiServisi);
         var raporServisi = new RaporServisi(kayitRepo, raporRepo, aiServisi, danisanService);
         var seansServisi = new SeansServisi(seansRepo);
-        var kullaniciServisi = new KullaniciServisi(psikologRepo, stajyerRepo);
+        var notServisi = new NotServisi(notRepo);
+        var mesajServisi = new MesajServisi(mesajRepo);
 
-        using var girisForm = new GirisForm(danisanService, gunlukKaydiService, raporServisi, seansServisi, kullaniciServisi);
+        using var girisForm = new GirisForm(danisanService, gunlukKaydiService, raporServisi, seansServisi, kullaniciServisi, notServisi, mesajServisi);
         Application.Run(girisForm);
     }
 }
