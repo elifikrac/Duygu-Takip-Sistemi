@@ -3,6 +3,7 @@ using DevExpress.XtraEditors;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
 using DuyguTakipSistemi.Core.Exceptions;
+using DuyguTakipSistemi.UI.Ayarlar;
 
 namespace DuyguTakipSistemi.UI.Forms;
 
@@ -22,16 +23,16 @@ public class DanisanDetayForm : XtraForm
     private readonly GunlukKaydiService _gunlukKaydiService;
     private readonly RaporServisi _raporServisi;
 
-    private readonly Label _baslikEtiketi = new();
+    private readonly LabelControl _baslikEtiketi = new();
     private readonly DataGridView _kayitGrid = new();
     private readonly DataGridView _raporGrid = new();
-    private readonly Button _yeniKayitButonu = new();
-    private readonly Button _kayitSilButonu = new();
-    private readonly Button _raporOlusturButonu = new();
-    private readonly Button _raporSilButonu = new();
-    private readonly Button _raporYazdirButonu = new();
-    private readonly Button _geriButonu = new();
-    private readonly Label _durumEtiketi = new();
+    private readonly SimpleButton _yeniKayitButonu = new();
+    private readonly SimpleButton _kayitSilButonu = new();
+    private readonly SimpleButton _raporOlusturButonu = new();
+    private readonly SimpleButton _raporSilButonu = new();
+    private readonly SimpleButton _raporYazdirButonu = new();
+    private readonly SimpleButton _geriButonu = new();
+    private readonly LabelControl _durumEtiketi = new();
 
     public DanisanDetayForm(Kullanici girisYapan, Danisan danisan, GunlukKaydiService gunlukKaydiService, RaporServisi raporServisi)
     {
@@ -54,13 +55,15 @@ public class DanisanDetayForm : XtraForm
         Width = 820;
         Height = 650;
         StartPosition = FormStartPosition.CenterParent;
+        Tema.FormuUygula(this);
 
         _baslikEtiketi.Text = $"{_danisan.AdSoyad}  (Yaş: {_danisan.Yas})   Tel: {_danisan.Telefon}   E-posta: {_danisan.Email}";
         _baslikEtiketi.Location = new Point(20, 15);
-        _baslikEtiketi.AutoSize = true;
-        _baslikEtiketi.Font = new Font(_baslikEtiketi.Font.FontFamily, 10, FontStyle.Bold);
+        Tema.EtiketUygula(_baslikEtiketi);
+        _baslikEtiketi.Appearance.Font = new Font("Segoe UI Semibold", 10f, FontStyle.Bold);
 
-        var gunlukBaslik = new Label { Text = "Günlük Kayıtları:  (tam metni görmek için bir satıra çift tıklayın)", Location = new Point(20, 45), AutoSize = true };
+        var gunlukBaslik = new LabelControl { Text = "Günlük Kayıtları:  (tamamını görmek için soldaki \"Aç\" butonuna tıklayın)", Location = new Point(20, 45) };
+        Tema.EtiketUygula(gunlukBaslik);
 
         _kayitGrid.Location = new Point(20, 70);
         _kayitGrid.Width = 760;
@@ -68,16 +71,18 @@ public class DanisanDetayForm : XtraForm
         _kayitGrid.ReadOnly = true;
         _kayitGrid.AllowUserToAddRows = false;
         _kayitGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        _kayitGrid.CellDoubleClick += KayitGrid_CellDoubleClick;
+        Tema.DataGridViewTemasiUygula(_kayitGrid);
 
         _yeniKayitButonu.Text = "Yeni Günlük Kaydı Ekle";
         _yeniKayitButonu.Location = new Point(20, 300);
         _yeniKayitButonu.Width = 200;
         _yeniKayitButonu.Click += YeniKayitButonu_Click;
+        Tema.BirincilButon(_yeniKayitButonu);
 
         _kayitSilButonu.Text = "Seçili Kaydı Sil";
         _kayitSilButonu.Location = new Point(230, 300);
         _kayitSilButonu.Width = 150;
+        Tema.IkincilButon(_kayitSilButonu);
         _kayitSilButonu.Click += KayitSilButonu_Click;
         _kayitSilButonu.Enabled = _girisYapan.DanisanSilebilirMi();
         if (!_kayitSilButonu.Enabled)
@@ -86,7 +91,8 @@ public class DanisanDetayForm : XtraForm
             kayitSilToolTip.SetToolTip(_kayitSilButonu, $"{_girisYapan.RolAdi} rolündeki kullanıcılar günlük kaydı silemez.");
         }
 
-        var raporBaslik = new Label { Text = "Haftalık Raporlar:  (tam özeti görmek için bir satıra çift tıklayın)", Location = new Point(20, 345), AutoSize = true };
+        var raporBaslik = new LabelControl { Text = "Haftalık Raporlar:  (tamamını görmek için soldaki \"Aç\" butonuna tıklayın)", Location = new Point(20, 345) };
+        Tema.EtiketUygula(raporBaslik);
 
         _raporGrid.Location = new Point(20, 370);
         _raporGrid.Width = 760;
@@ -94,16 +100,18 @@ public class DanisanDetayForm : XtraForm
         _raporGrid.ReadOnly = true;
         _raporGrid.AllowUserToAddRows = false;
         _raporGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        _raporGrid.CellDoubleClick += RaporGrid_CellDoubleClick;
+        Tema.DataGridViewTemasiUygula(_raporGrid);
 
         _raporOlusturButonu.Text = "Son 7 Gün İçin Haftalık Rapor Oluştur (AI)";
         _raporOlusturButonu.Location = new Point(20, 530);
         _raporOlusturButonu.Width = 280;
         _raporOlusturButonu.Click += RaporOlusturButonu_Click;
+        Tema.BirincilButon(_raporOlusturButonu);
 
         _raporSilButonu.Text = "Seçili Raporu Sil";
         _raporSilButonu.Location = new Point(310, 530);
         _raporSilButonu.Width = 140;
+        Tema.IkincilButon(_raporSilButonu);
         _raporSilButonu.Click += RaporSilButonu_Click;
         _raporSilButonu.Enabled = _girisYapan.DanisanSilebilirMi();
         if (!_raporSilButonu.Enabled)
@@ -113,8 +121,9 @@ public class DanisanDetayForm : XtraForm
         }
 
         _durumEtiketi.Location = new Point(460, 535);
-        _durumEtiketi.AutoSize = true;
-        _durumEtiketi.ForeColor = Color.DarkBlue;
+        Tema.EtiketUygula(_durumEtiketi);
+        _durumEtiketi.Appearance.ForeColor = Color.DarkBlue;
+        _durumEtiketi.Appearance.Options.UseForeColor = true;
 
         // NOT (opsiyonel/bonus madde): Ayrı bir DevExpress Reporting (XtraReport)
         // bağımlılığı eklemeden, föyde de izin verilen daha basit bir yol:
@@ -125,11 +134,13 @@ public class DanisanDetayForm : XtraForm
         _raporYazdirButonu.Text = "Seçili Raporu Yazdır / PDF'e Aktar";
         _raporYazdirButonu.Location = new Point(20, 565);
         _raporYazdirButonu.Width = 230;
+        Tema.DuzButon(_raporYazdirButonu);
         _raporYazdirButonu.Click += RaporYazdirButonu_Click;
 
         _geriButonu.Text = "Geri";
         _geriButonu.Location = new Point(700, 15);
         _geriButonu.Width = 90;
+        Tema.DuzButon(_geriButonu);
         _geriButonu.Click += (_, _) => Close();
 
         Controls.Add(_baslikEtiketi);
@@ -149,12 +160,35 @@ public class DanisanDetayForm : XtraForm
     private void KayitlariYenile()
     {
         // NOT: Metin/AiYorum burada KISALTILMIYOR — tam hali kayıt satırında tutulur.
-        // Grid dar olduğu için ekranda kırpılmış görünebilir; tam metni okumak için
-        // kullanıcı satıra çift tıklar (bkz. KayitGrid_CellDoubleClick).
+        // Grid dar olduğu için ekranda kırpılmış görünebilir; tamamını okumak için
+        // kullanıcı soldaki "Aç" butonuna tıklar (bkz. KayitAcButonuTiklandi).
         var kayitlar = _gunlukKaydiService.DanisaninKayitlari(_danisan.Id)
-            .Select(k => new KayitSatiri(k.Id, k.Tarih, k.Metin, k.AiDuyguSonucu?.ToString(), k.AiGuvenSkoru, k.AiYorumu ?? ""))
+            .Select(k => new KayitSatiri(
+                k.Id,
+                k.Tarih,
+                k.Metin,
+                k.AiDuyguSonucu.HasValue ? EnumGosterim.Metin(k.AiDuyguSonucu.Value) : null,
+                k.AiGuvenSkoru,
+                k.AiYorumu ?? ""))
             .ToList();
         _kayitGrid.DataSource = kayitlar;
+
+        // NOT: Sütun başlıkları varsayılan olarak alan adlarından, Türkçe karakter/boşluk
+        // içermeden üretiliyor; burada doğru Türkçe metinle gösterilmesi için düzeltiliyor.
+        if (_kayitGrid.Columns[nameof(KayitSatiri.AiEtiket)] is { } aiEtiketSutunu)
+        {
+            aiEtiketSutunu.HeaderText = "AI Etiketi";
+        }
+        if (_kayitGrid.Columns[nameof(KayitSatiri.AiGuven)] is { } aiGuvenSutunu)
+        {
+            aiGuvenSutunu.HeaderText = "AI Güven";
+        }
+        if (_kayitGrid.Columns[nameof(KayitSatiri.AiYorum)] is { } aiYorumSutunu)
+        {
+            aiYorumSutunu.HeaderText = "AI Yorumu";
+        }
+
+        Tema.AcButonuSutunuEkle(_kayitGrid, KayitAcButonuTiklandi);
     }
 
     private void RaporlariYenile()
@@ -163,15 +197,36 @@ public class DanisanDetayForm : XtraForm
             .Select(r => new RaporSatiri(r.Id, r.BaslangicTarihi, r.BitisTarihi, r.OrtalamaDuyguPuani, r.OzetMetni))
             .ToList();
         _raporGrid.DataSource = raporlar;
+
+        if (_raporGrid.Columns[nameof(RaporSatiri.Baslangic)] is { } baslangicSutunu)
+        {
+            baslangicSutunu.HeaderText = "Başlangıç";
+        }
+        if (_raporGrid.Columns[nameof(RaporSatiri.Bitis)] is { } bitisSutunu)
+        {
+            bitisSutunu.HeaderText = "Bitiş";
+        }
+        if (_raporGrid.Columns[nameof(RaporSatiri.OrtalamaPuan)] is { } puanSutunu)
+        {
+            puanSutunu.HeaderText = "Ortalama Puan";
+        }
+        if (_raporGrid.Columns[nameof(RaporSatiri.Ozet)] is { } ozetSutunu)
+        {
+            ozetSutunu.HeaderText = "Özet";
+        }
+
+        Tema.AcButonuSutunuEkle(_raporGrid, RaporAcButonuTiklandi);
     }
 
     /// <summary>
-    /// Bir günlük kaydı satırına çift tıklandığında, hücredeki kırpılmış metin yerine
+    /// Kullanıcı isteği — "paylaşımlara notlara raporlara çift tıklayınca açılma
+    /// özelliğini tüm profillere entegre et ... solda tamamını açmak için bir buton
+    /// olsun": Soldaki "Aç" butonuna tıklandığında, hücredeki kırpılmış metin yerine
     /// hem danışanın yazdığı tam metni hem de AI yorumunun tamamını ayrı bir pencerede gösterir.
     /// </summary>
-    private void KayitGrid_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+    private void KayitAcButonuTiklandi(int satirIndeksi)
     {
-        if (e.RowIndex < 0 || _kayitGrid.Rows[e.RowIndex].DataBoundItem is not KayitSatiri satir)
+        if (satirIndeksi < 0 || _kayitGrid.Rows[satirIndeksi].DataBoundItem is not KayitSatiri satir)
         {
             return;
         }
@@ -182,13 +237,13 @@ public class DanisanDetayForm : XtraForm
             $"AI duygu etiketi: {satir.AiEtiket ?? "-"}  (güven: {satir.AiGuven?.ToString("0.00") ?? "-"})\r\n\r\n" +
             $"AI yorumu:\r\n{(string.IsNullOrWhiteSpace(satir.AiYorum) ? "(yok)" : satir.AiYorum)}";
 
-        TamMetniGoster("Günlük Kaydı Detayı", icerik);
+        Tema.TamMetniGoster("Günlük Kaydı Detayı", icerik, this);
     }
 
-    /// <summary>Bir haftalık rapor satırına çift tıklandığında, tam özet metnini gösterir.</summary>
-    private void RaporGrid_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+    /// <summary>Soldaki "Aç" butonuna tıklandığında, seçili haftalık raporun tam özet metnini gösterir.</summary>
+    private void RaporAcButonuTiklandi(int satirIndeksi)
     {
-        if (e.RowIndex < 0 || _raporGrid.Rows[e.RowIndex].DataBoundItem is not RaporSatiri satir)
+        if (satirIndeksi < 0 || _raporGrid.Rows[satirIndeksi].DataBoundItem is not RaporSatiri satir)
         {
             return;
         }
@@ -198,34 +253,7 @@ public class DanisanDetayForm : XtraForm
             $"Ortalama duygu puanı: {satir.OrtalamaPuan}\r\n\r\n" +
             $"Özet:\r\n{satir.Ozet}";
 
-        TamMetniGoster("Haftalık Rapor Detayı", icerik);
-    }
-
-    /// <summary>Uzun bir metni, kaydırma çubuklu salt-okunur bir pencerede gösteren küçük yardımcı.</summary>
-    private static void TamMetniGoster(string baslik, string icerik)
-    {
-        using var detayForm = new XtraForm
-        {
-            Text = baslik,
-            Width = 520,
-            Height = 420,
-            StartPosition = FormStartPosition.CenterParent,
-            MinimizeBox = false,
-            MaximizeBox = false
-        };
-
-        var kutu = new TextBox
-        {
-            Multiline = true,
-            ReadOnly = true,
-            ScrollBars = ScrollBars.Vertical,
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 10),
-            Text = icerik
-        };
-
-        detayForm.Controls.Add(kutu);
-        detayForm.ShowDialog();
+        Tema.TamMetniGoster("Haftalık Rapor Detayı", icerik, this);
     }
 
     private void YeniKayitButonu_Click(object? sender, EventArgs e)

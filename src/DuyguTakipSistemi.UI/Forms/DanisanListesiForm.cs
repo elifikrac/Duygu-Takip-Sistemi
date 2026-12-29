@@ -4,6 +4,7 @@ using DevExpress.XtraGrid.Views.Grid;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
 using DuyguTakipSistemi.Core.Exceptions;
+using DuyguTakipSistemi.UI.Ayarlar;
 
 namespace DuyguTakipSistemi.UI.Forms;
 
@@ -24,10 +25,10 @@ public class DanisanListesiForm : XtraForm
 
     private readonly GridControl _grid = new();
     private readonly GridView _gridView = new();
-    private readonly Button _ekleButonu = new();
-    private readonly Button _silButonu = new();
-    private readonly Button _detayButonu = new();
-    private readonly Button _geriButonu = new();
+    private readonly SimpleButton _ekleButonu = new();
+    private readonly SimpleButton _silButonu = new();
+    private readonly SimpleButton _detayButonu = new();
+    private readonly SimpleButton _geriButonu = new();
 
     private List<Danisan> _mevcutListe = new();
 
@@ -56,6 +57,7 @@ public class DanisanListesiForm : XtraForm
         Width = 760;
         Height = 480;
         StartPosition = FormStartPosition.CenterParent;
+        Tema.FormuUygula(this);
 
         _grid.Location = new Point(20, 20);
         _grid.Width = 700;
@@ -68,20 +70,24 @@ public class DanisanListesiForm : XtraForm
         _gridView.OptionsSelection.MultiSelect = false;
         _gridView.OptionsView.ShowGroupPanel = false;
         _gridView.OptionsView.ColumnAutoWidth = true;
+        Tema.GridTemasiUygula(_gridView);
 
         _ekleButonu.Text = "Yeni Danışan Ekle";
         _ekleButonu.Location = new Point(20, 360);
         _ekleButonu.Width = 160;
         _ekleButonu.Click += EkleButonu_Click;
+        Tema.BirincilButon(_ekleButonu);
 
         _detayButonu.Text = "Detay / Günlük Kayıtları";
         _detayButonu.Location = new Point(190, 360);
         _detayButonu.Width = 190;
+        Tema.DuzButon(_detayButonu);
         _detayButonu.Click += DetayButonu_Click;
 
         _silButonu.Text = "Seçileni Sil";
         _silButonu.Location = new Point(390, 360);
         _silButonu.Width = 130;
+        Tema.IkincilButon(_silButonu);
         _silButonu.Click += SilButonu_Click;
         _silButonu.Enabled = _girisYapan.DanisanSilebilirMi();
         if (!_silButonu.Enabled)
@@ -93,6 +99,7 @@ public class DanisanListesiForm : XtraForm
         _geriButonu.Text = "Geri";
         _geriButonu.Location = new Point(560, 360);
         _geriButonu.Width = 100;
+        Tema.DuzButon(_geriButonu);
         _geriButonu.Click += (_, _) => Close();
 
         Controls.Add(_grid);
@@ -109,6 +116,17 @@ public class DanisanListesiForm : XtraForm
             .Select(d => new DanisanSatiri(d.Id, d.AdSoyad, d.Yas, d.Telefon, d.Email, d.KayitTarihi))
             .ToList();
         _grid.DataSource = satirlar;
+
+        // NOT: Sütun başlıkları varsayılan olarak alan adlarından, Türkçe karakter/boşluk
+        // içermeden üretiliyor; burada doğru Türkçe metinle gösterilmesi için düzeltiliyor.
+        if (_gridView.Columns[nameof(DanisanSatiri.AdSoyad)] is { } adSoyadSutunu)
+        {
+            adSoyadSutunu.Caption = "Ad Soyad";
+        }
+        if (_gridView.Columns[nameof(DanisanSatiri.KayitTarihi)] is { } kayitTarihiSutunu)
+        {
+            kayitTarihiSutunu.Caption = "Kayıt Tarihi";
+        }
     }
 
     private Danisan? SeciliDanisan()

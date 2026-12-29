@@ -3,6 +3,7 @@ using DevExpress.XtraEditors.Controls;
 using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
 using DuyguTakipSistemi.Core.Enums;
+using DuyguTakipSistemi.UI.Ayarlar;
 
 namespace DuyguTakipSistemi.UI.Forms;
 
@@ -17,11 +18,11 @@ public class SeansEkleForm : XtraForm
     private readonly int _psikologId;
 
     private readonly LookUpEdit _danisanLookUp = new();
-    private readonly DateTimePicker _tarihSecici = new();
-    private readonly System.Windows.Forms.ComboBox _durumComboBox = new();
-    private readonly TextBox _notlarKutusu = new();
-    private readonly Button _kaydetButonu = new();
-    private readonly Button _iptalButonu = new();
+    private readonly DateEdit _tarihSecici = new();
+    private readonly ComboBoxEdit _durumComboBox = new();
+    private readonly MemoEdit _notlarKutusu = new();
+    private readonly SimpleButton _kaydetButonu = new();
+    private readonly SimpleButton _iptalButonu = new();
 
     private List<Danisan> _danisanlar = new();
 
@@ -44,6 +45,7 @@ public class SeansEkleForm : XtraForm
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
+        Tema.FormuUygula(this);
 
         var y = 20;
         Controls.Add(EtiketOlustur("Danışan:", y));
@@ -59,21 +61,26 @@ public class SeansEkleForm : XtraForm
         Controls.Add(EtiketOlustur("Tarih / Saat:", y));
         _tarihSecici.Location = new Point(160, y);
         _tarihSecici.Width = 220;
-        _tarihSecici.Format = DateTimePickerFormat.Custom;
-        _tarihSecici.CustomFormat = "dd.MM.yyyy HH:mm";
-        _tarihSecici.Value = DateTime.Today.AddDays(1).AddHours(10);
+        _tarihSecici.Properties.Mask.MaskType = DevExpress.XtraEditors.Mask.MaskType.DateTime;
+        _tarihSecici.Properties.Mask.EditMask = "dd.MM.yyyy HH:mm";
+        _tarihSecici.Properties.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+        _tarihSecici.Properties.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
+        _tarihSecici.Properties.EditFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+        _tarihSecici.Properties.EditFormat.FormatString = "dd.MM.yyyy HH:mm";
+        _tarihSecici.DateTime = DateTime.Today.AddDays(1).AddHours(10);
+        Tema.GirisAlaniUygula(_tarihSecici);
         Controls.Add(_tarihSecici);
 
         y += 40;
         Controls.Add(EtiketOlustur("Durum:", y));
         _durumComboBox.Location = new Point(160, y);
         _durumComboBox.Width = 220;
-        _durumComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        foreach (var deger in Enum.GetValues<SeansDurumu>())
+        foreach (var secenek in EnumGosterim.DurumSecenekleri())
         {
-            _durumComboBox.Items.Add(deger);
+            _durumComboBox.Properties.Items.Add(secenek);
         }
-        _durumComboBox.SelectedItem = SeansDurumu.Planlandi;
+        _durumComboBox.SelectedIndex = 0; // Planlandı — DurumSecenekleri() enum sırasıyla üretir
+        Tema.GirisAlaniUygula(_durumComboBox);
         Controls.Add(_durumComboBox);
 
         y += 40;
@@ -82,31 +89,33 @@ public class SeansEkleForm : XtraForm
         _notlarKutusu.Location = new Point(20, y);
         _notlarKutusu.Width = 360;
         _notlarKutusu.Height = 60;
-        _notlarKutusu.Multiline = true;
-        _notlarKutusu.ScrollBars = ScrollBars.Vertical;
+        _notlarKutusu.Properties.ScrollBars = ScrollBars.Vertical;
+        Tema.GirisAlaniUygula(_notlarKutusu);
         Controls.Add(_notlarKutusu);
 
         y += 75;
         _kaydetButonu.Text = "Kaydet";
         _kaydetButonu.Location = new Point(160, y);
         _kaydetButonu.Width = 100;
+        Tema.BirincilButon(_kaydetButonu);
         _kaydetButonu.Click += KaydetButonu_Click;
 
         _iptalButonu.Text = "İptal";
         _iptalButonu.Location = new Point(280, y);
         _iptalButonu.Width = 100;
+        Tema.DuzButon(_iptalButonu);
         _iptalButonu.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
 
         Controls.Add(_kaydetButonu);
         Controls.Add(_iptalButonu);
     }
 
-    private static Label EtiketOlustur(string metin, int y) => new()
+    private static LabelControl EtiketOlustur(string metin, int y)
     {
-        Text = metin,
-        Location = new Point(20, y + 3),
-        AutoSize = true
-    };
+        var etiket = new LabelControl { Text = metin, Location = new Point(20, y + 3) };
+        Tema.EtiketUygula(etiket);
+        return etiket;
+    }
 
     private void DanisanlariYukle()
     {
@@ -126,9 +135,9 @@ public class SeansEkleForm : XtraForm
             return;
         }
 
-        var durum = _durumComboBox.SelectedItem is SeansDurumu secilenDurum ? secilenDurum : SeansDurumu.Planlandi;
+        var durum = _durumComboBox.SelectedItem is EnumGosterim.DurumSecenegi secilenSecenek ? secilenSecenek.Deger : SeansDurumu.Planlandi;
 
-        _seansServisi.SeansEkle(danisanId, _psikologId, _tarihSecici.Value, durum, _notlarKutusu.Text);
+        _seansServisi.SeansEkle(danisanId, _psikologId, _tarihSecici.DateTime, durum, _notlarKutusu.Text);
 
         DialogResult = DialogResult.OK;
         Close();

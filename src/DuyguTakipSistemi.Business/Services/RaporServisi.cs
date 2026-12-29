@@ -70,6 +70,17 @@ public class RaporServisi
     }
 
     /// <summary>
+    /// Birden çok danışanın raporlarını tek listede döner (ana ekrandaki "Haftalık AI
+    /// Raporu" paneli için).
+    /// </summary>
+    public IEnumerable<HaftalikRapor> DanisanIdListesineGoreRaporlar(IEnumerable<int> danisanIdleri)
+    {
+        var idSeti = danisanIdleri.ToHashSet();
+        return _raporRepo.Bul(r => idSeti.Contains(r.DanisanId))
+            .OrderByDescending(r => r.OlusturulmaZamani);
+    }
+
+    /// <summary>
     /// Bir haftalık raporu siler. Günlük kaydın aksine, haftalık raporun tamamı yapay
     /// zeka tarafından üretildiği için (ayrı bir "danışanın yazdığı metin" kısmı yoktur),
     /// burada "sadece AI kısmını temizleme" değil, raporun tamamını silme vardır. Aynı

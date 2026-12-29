@@ -5,6 +5,7 @@ using DuyguTakipSistemi.Business.Services;
 using DuyguTakipSistemi.Core.Entities;
 using DuyguTakipSistemi.Core.Enums;
 using DuyguTakipSistemi.Core.Exceptions;
+using DuyguTakipSistemi.UI.Ayarlar;
 
 namespace DuyguTakipSistemi.UI.Forms;
 
@@ -26,9 +27,9 @@ public class SeansListesiForm : XtraForm
 
     private readonly GridControl _grid = new();
     private readonly GridView _gridView = new();
-    private readonly Button _ekleButonu = new();
-    private readonly Button _silButonu = new();
-    private readonly Button _geriButonu = new();
+    private readonly SimpleButton _ekleButonu = new();
+    private readonly SimpleButton _silButonu = new();
+    private readonly SimpleButton _geriButonu = new();
 
     public SeansListesiForm(Kullanici girisYapan, int psikologId, DanisanService danisanService, SeansServisi seansServisi)
     {
@@ -41,7 +42,7 @@ public class SeansListesiForm : XtraForm
         ListeyiYenile();
     }
 
-    private sealed record SeansSatiri(int Id, DateTime Tarih, string Danisan, SeansDurumu Durum, string Notlar);
+    private sealed record SeansSatiri(int Id, DateTime Tarih, string Danisan, string Durum, string Notlar);
 
     private void KontrolleriOlustur()
     {
@@ -49,6 +50,7 @@ public class SeansListesiForm : XtraForm
         Width = 760;
         Height = 480;
         StartPosition = FormStartPosition.CenterParent;
+        Tema.FormuUygula(this);
 
         _grid.Location = new Point(20, 20);
         _grid.Width = 700;
@@ -61,15 +63,18 @@ public class SeansListesiForm : XtraForm
         _gridView.OptionsSelection.MultiSelect = false;
         _gridView.OptionsView.ShowGroupPanel = false;
         _gridView.OptionsView.ColumnAutoWidth = true;
+        Tema.GridTemasiUygula(_gridView);
 
         _ekleButonu.Text = "Yeni Seans Ekle";
         _ekleButonu.Location = new Point(20, 360);
         _ekleButonu.Width = 160;
+        Tema.BirincilButon(_ekleButonu);
         _ekleButonu.Click += EkleButonu_Click;
 
         _silButonu.Text = "Seçili Seansı Sil";
         _silButonu.Location = new Point(190, 360);
         _silButonu.Width = 160;
+        Tema.IkincilButon(_silButonu);
         _silButonu.Click += SilButonu_Click;
         _silButonu.Enabled = _girisYapan.DanisanSilebilirMi();
         if (!_silButonu.Enabled)
@@ -81,6 +86,7 @@ public class SeansListesiForm : XtraForm
         _geriButonu.Text = "Geri";
         _geriButonu.Location = new Point(560, 360);
         _geriButonu.Width = 100;
+        Tema.DuzButon(_geriButonu);
         _geriButonu.Click += (_, _) => Close();
 
         Controls.Add(_grid);
@@ -101,10 +107,41 @@ public class SeansListesiForm : XtraForm
                 s.Id,
                 s.Tarih,
                 danisanAdlari.TryGetValue(s.DanisanId, out var ad) ? ad : $"(silinmiş danışan, Id: {s.DanisanId})",
-                s.Durum,
+                EnumGosterim.Metin(s.Durum),
                 s.Notlar ?? ""))
             .ToList();
         _grid.DataSource = satirlar;
+
+        // NOT: Sütun başlığı varsayılan olarak alan adından (Türkçe karakter/boşluk
+        // içermeden) üretiliyor; burada doğru Türkçe metinle gösterilmesi için düzeltiliyor.
+        if (_gridView.Columns[nameof(SeansSatiri.Danisan)] is { } danisanSutunu)
+        {
+            danisanSutunu.Caption = "Danışan";
+        }
+        if (_gridView.Columns[nameof(SeansSatiri.Notlar)] is { } notlarSutunu)
+        {
+            notlarSutunu.Caption = "Notlar";
+        }
+
+        // NOT (kullanıcı isteği — "notlara ... çift tıklayınca açılma özelliğini tüm
+        // profillere entegre et ... solda tamamını açmak için bir buton olsun"): Notlar
+        // uzun olabilir ve dar grid sütununda kırpılabilir; tamamını okumak için
+        // kullanıcı soldaki "Aç" butonuna tıklar.
+        Tema.AcButonuSutunuEkle(_gridView, AcButonuTiklandi);
+    }
+
+    private void AcButonuTiklandi(int satirIndeksi)
+    {
+        if (_gridView.GetRow(satirIndeksi) is not SeansSatiri satir)
+        {
+            return;
+        }
+
+        var icerik =
+            $"Danışan: {satir.Danisan}\r\nTarih: {satir.Tarih:dd.MM.yyyy HH:mm}\r\nDurum: {satir.Durum}\r\n\r\n" +
+            $"Notlar:\r\n{(string.IsNullOrWhiteSpace(satir.Notlar) ? "(yok)" : satir.Notlar)}";
+
+        Tema.TamMetniGoster("Seans Detayı", icerik, this);
     }
 
     private void EkleButonu_Click(object? sender, EventArgs e)
