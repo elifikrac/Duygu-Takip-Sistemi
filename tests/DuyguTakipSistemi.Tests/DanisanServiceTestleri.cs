@@ -14,9 +14,13 @@ public class DanisanServiceTestleri
 {
     private static DanisanService YeniServisOlustur()
     {
-        var kullaniciRepo = new BellekIciRepository<Kullanici>(k => k.Id, (k, id) => k.Id = id);
+        // NOT: Kullanici ve Danisan repository'leri artık aynı PaylasimliKullaniciDeposuDurumu'nu
+        // paylaşıyor; bu, gerçek EF Core/SQLite ortamındaki TPH (aynı "Kullanicilar" tablosu)
+        // davranışını doğru simüle eder (bkz. PaylasimliKullaniciDeposu.cs).
+        var durum = new PaylasimliKullaniciDeposuDurumu();
+        var kullaniciRepo = new PaylasimliKullaniciDeposu<Kullanici>(durum);
         var kullaniciServisi = new KullaniciServisi(kullaniciRepo);
-        var danisanRepo = new BellekIciRepository<Danisan>(d => d.Id, (d, id) => d.Id = id);
+        var danisanRepo = new PaylasimliKullaniciDeposu<Danisan>(durum);
         return new DanisanService(danisanRepo, kullaniciServisi);
     }
 
