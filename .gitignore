@@ -24,3 +24,6 @@ packages/
 # macOS / işletim sistemi dosyaları
 .DS_Store
 Thumbs.db
+
+# Inno Setup derleme çıktısı (büyük .exe, kaynak kod değil)
+installer/Output/
