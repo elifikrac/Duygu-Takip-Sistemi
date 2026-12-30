@@ -71,7 +71,16 @@ public class OnerilerForm : XtraForm
 
         if (OneriIcerikleri.Kategoriler.Count > 0)
         {
+            // NOT (hata düzeltmesi): ListBoxControl'un ilk SelectedIndex değeri zaten 0
+            // olabildiğinden, buradaki atama bazen "değişiklik" sayılmayıp
+            // SelectedIndexChanged tetiklenmiyordu; bu yüzden form ilk açıldığında
+            // soldaki ilk kategori görsel olarak seçili görünse de sağdaki içerik kutusu
+            // boş kalıyordu (kullanıcı başka bir kategoriye tıklayıp geri dönünce
+            // düzeliyordu). SeciliKategoriyiGoster()'i burada açıkça çağırmak, olayın
+            // tetiklenip tetiklenmediğinden bağımsız olarak içeriğin baştan göründüğünü
+            // garanti eder.
             _kategoriListesi.SelectedIndex = 0;
+            SeciliKategoriyiGoster();
         }
     }
 
